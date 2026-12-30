@@ -13,10 +13,10 @@ button,.b{font-family:inherit;font-weight:700;font-size:15px;color:#15101c;backg
 
 <h2 id="d2">2D com imagens</h2>
 <p>São desenhos do mesmo boneco, na mesma posição, mudando só o rosto. O site troca um pelo outro e faz ele pular, balançar e acenar com o corpo.</p>
-<div class="fig"><figure><a href="exemplos/nuvem-parado.png" download><img src="exemplos/nuvem-parado.png" alt="Nuvem de boca fechada">Parado</a></figure><figure><a href="exemplos/nuvem-falando.png" download><img src="exemplos/nuvem-falando.png" alt="Nuvem de boca aberta">Falando</a></figure><figure><a href="exemplos/nuvem-meio.png" download><img src="exemplos/nuvem-meio.png" alt="Nuvem de boca meio aberta">Meio</a></figure><figure><a href="exemplos/nuvem-piscando.png" download><img src="exemplos/nuvem-piscando.png" alt="Nuvem de olhos fechados">Piscando</a></figure></div>
-<p>Toque nas imagens pra baixar e testar. Só <b>Parado</b> é obrigatória, mas sem <b>Falando</b> a boca não abre.</p>
-<ol><li>Crie a imagem <b>Parado</b> com o prompt 1.</li><li>Na mesma conversa, peça as outras com o prompt 2, uma por vez.</li><li>No site, toque em <b>Meu modelo</b>, depois em <b>2D</b>, e coloque cada imagem no lugar dela.</li></ol>
-<div class="pr"><header>Prompt 1: a imagem Parado<button>Copiar</button></header><pre>Crie um personagem original para eu usar como avatar 2D em lives.
+<div class="fig"><figure><a href="exemplos/nuvem-parado.png" download><img src="exemplos/nuvem-parado.png" alt="Nuvem de olhos abertos e boca fechada">Boca fechada</a></figure><figure><a href="exemplos/nuvem-falando.png" download><img src="exemplos/nuvem-falando.png" alt="Nuvem de olhos abertos e boca aberta">Boca aberta</a></figure><figure><a href="exemplos/nuvem-piscando.png" download><img src="exemplos/nuvem-piscando.png" alt="Nuvem de olhos fechados e boca fechada">Olho fechado</a></figure><figure><a href="exemplos/nuvem-piscafala.png" download><img src="exemplos/nuvem-piscafala.png" alt="Nuvem de olhos fechados e boca aberta">Olho fechado e boca aberta</a></figure></div>
+<p>Toque nas imagens pra baixar e testar. Só <b>Boca fechada</b> é obrigatória, mas com as quatro ele fala e pisca direito.</p>
+<ol><li>Crie a imagem <b>Boca fechada</b> com o prompt 1.</li><li>Na mesma conversa, peça as outras três com o prompt 2, uma por vez.</li><li>No site, toque em <b>Meu modelo</b>, depois em <b>2D</b>, e coloque cada imagem no lugar dela.</li></ol>
+<div class="pr"><header>Prompt 1: boca fechada<button>Copiar</button></header><pre>Crie um personagem original para eu usar como avatar 2D em lives.
 
 Personagem: [DESCREVA AQUI: o que ele é, cores, roupa, acessório]
 Personalidade: [EX: preguiçoso, animado, mal-humorado]
@@ -32,15 +32,18 @@ Regras da imagem:
 - não copie nenhum personagem que já existe</pre></div>
 <div class="pr"><header>Prompt 2: as outras imagens<button>Copiar</button></header><pre>Edite a primeira imagem (olhos abertos e boca fechada) e mude SOMENTE o que eu pedir. O corpo, a posição, o tamanho, as cores, o contorno, o fundo e o enquadramento têm que ficar idênticos, porque as imagens vão ser trocadas rápido como animação.
 
-Mude apenas: [ESCOLHA UMA LINHA]
-- a boca: bem aberta, como se estivesse falando "A"
-- a boca: meio aberta, como se estivesse falando "E"
-- os olhos: fechados, com a boca fechada (piscando)
+Mude apenas: [DEIXE SÓ UMA LINHA]
+- boca aberta: olhos abertos e boca bem aberta, como se estivesse falando "A"
+- olho fechado: olhos fechados e boca fechada
+- olho fechado e boca aberta: olhos fechados e boca bem aberta, igual à da imagem de boca aberta
+
+Opcionais:
+- boca meio aberta: olhos abertos e boca como se estivesse falando "E"
 - o rosto: sorriso grande e olhos felizes
 - o rosto: bravo, com sobrancelhas baixas
 - o rosto: triste
 - o rosto: surpreso, com olhos arregalados</pre></div>
-<p>Se a IA mudar o corpo de uma imagem pra outra, ele vai tremer. Peça de novo ou edite só a boca num app de desenho, como o ibisPaint, copiando a imagem Parado.</p>
+<p>Se a IA mudar o corpo de uma imagem pra outra, ele vai tremer. Peça de novo ou edite só a boca num app de desenho, como o ibisPaint, copiando a imagem de boca fechada.</p>
 
 <h2 id="d3">3D com GLB ou VRM</h2>
 <p>Aqui o arquivo já precisa vir com os movimentos dentro. A boca abre por uma <b>shape key</b> (também chamada de blend shape ou morph target): uma segunda forma da malha, guardada com um nome. O site procura esse nome e mexe nela conforme sua voz.</p>
