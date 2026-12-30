@@ -31,6 +31,7 @@ final class Bolinha {
     private FrameLayout bola; private LinearLayout painel; private TextView mudo, danca; private final ArrayList<Carinha> caras = new ArrayList<>();
     private WindowManager.LayoutParams pb, pp;
     private int gx = -1, gy;
+    private boolean dir = true; private float alt = 1 / 3f; // de que lado e em que altura da tela ela fica
 
     Bolinha(Nucleo n) { this.n = n; c = n.app; d = c.getResources().getDisplayMetrics().density; }
     private int dp(float v) { return Math.round(v * d); }
@@ -69,13 +70,22 @@ final class Bolinha {
                         pb.x = Math.max(0, Math.min(s.x - bola.getWidth(), px + (int) dx)); pb.y = Math.max(0, Math.min(s.y - bola.getHeight(), py + (int) dy)); n.wm.updateViewLayout(bola, pb); return true;
                     case MotionEvent.ACTION_UP:
                         if (!mexeu) { v.performClick(); return true; }
-                        Point z = tela(); pb.x = pb.x + bola.getWidth() / 2 < z.x / 2 ? 0 : z.x - bola.getWidth(); gx = pb.x; gy = pb.y; n.wm.updateViewLayout(bola, pb); return true;
+                        Point z = tela(); pb.x = pb.x + bola.getWidth() / 2 < z.x / 2 ? 0 : z.x - bola.getWidth(); gx = pb.x; gy = pb.y; marca(); n.wm.updateViewLayout(bola, pb); return true;
                     default: return false;
                 }
             }
         });
         bola.setOnClickListener(v -> { if (painel != null) fecha(); else if (oculta()) { n.grava.congela(true); v.postDelayed(() -> { if (bola != null && painel == null) abre(); }, 90); } else abre(); });
-        n.wm.addView(bola, pb); atualiza();
+        n.wm.addView(bola, pb); marca(); atualiza();
+    }
+
+    private void marca() { Point s = tela(); dir = pb.x + pb.width / 2 > s.x / 2; alt = pb.y / (float) Math.max(1, s.y); }
+    /** Volta pra borda quando o celular gira. */
+    void encosta() {
+        if (bola == null) return;
+        Point s = tela(); int x = dir ? s.x - pb.width : 0, y = Math.max(0, Math.min(s.y - pb.height, Math.round(alt * s.y)));
+        if (x == pb.x && y == pb.y) return;
+        fecha(); pb.x = x; pb.y = y; gx = x; gy = y; try { n.wm.updateViewLayout(bola, pb); } catch (Exception ignored) { }
     }
 
     void some() { fecha(); if (bola != null) { try { n.wm.removeViewImmediate(bola); } catch (Exception ignored) { } bola = null; } }
@@ -125,7 +135,7 @@ final class Bolinha {
         if (danca != null) danca.setBackground(caixa(n.danca ? AMARELO : Color.WHITE, 11));
         if (bola != null) {
             boolean o = oculta(); int w = dp(o ? 28 : 58); bola.getChildAt(0).setVisibility(o ? View.INVISIBLE : View.VISIBLE);
-            if (pb.width != w) { boolean dir = pb.x + pb.width / 2 > tela().x / 2; pb.width = w; pb.x = dir ? tela().x - w : 0; try { n.wm.updateViewLayout(bola, pb); } catch (Exception ignored) { } }
+            if (pb.width != w) { pb.width = w; pb.x = dir ? tela().x - w : 0; try { n.wm.updateViewLayout(bola, pb); } catch (Exception ignored) { } }
             if (o) { bola.setForeground(null); return; }
         }
         if (bola != null) { GradientDrawable g = new GradientDrawable(); g.setShape(GradientDrawable.OVAL); g.setStroke(dp(3), n.comVideo ? 0xFFFF2D20 : n.semMic ? 0xFFFF7A1A : n.mudo ? 0xFFD93025 : TINTA); bola.setForeground(g); }
