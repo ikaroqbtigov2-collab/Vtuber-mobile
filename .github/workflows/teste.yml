@@ -21,6 +21,6 @@ jobs:
         with: { api-level: 34, target: google_apis, arch: x86_64, profile: pixel_6, disable-animations: true, emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -grpc 8554, script: bash .github/teste.sh }
       - if: always()
         run: |
-          tail -5 som.txt; echo ======PRISM; tail -45 prism.txt
+          echo ======PRISM; tail -45 prism.txt
           git config user.name Claude; git config user.email noreply@anthropic.com
           git checkout --orphan teste-fotos; git rm -rqf --cached . ; git add -f fotos; git commit -qm fotos; git push -qf origin teste-fotos
