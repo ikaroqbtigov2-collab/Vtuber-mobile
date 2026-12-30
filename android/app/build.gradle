@@ -1,0 +1,26 @@
+plugins { id 'com.android.application' }
+// O site é copiado pra dentro do app na hora de montar
+def copiaSite = tasks.register('copiaSite', Copy) {
+    from("$rootDir/..") { include 'index.html', 'guia.html', 'exemplos/**' }
+    into "$buildDir/site/www"
+}
+android {
+    namespace 'com.ikaro.vtubermobile'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.ikaro.vtubermobile'
+        minSdk 26
+        targetSdk 34
+        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int)
+        versionName "1.${System.getenv('GITHUB_RUN_NUMBER') ?: '0'}"
+    }
+    signingConfigs { release {
+        storeFile file(System.getenv('CHAVE') ?: 'chave.jks')
+        storePassword System.getenv('CHAVE_SENHA'); keyAlias 'vtuber'; keyPassword System.getenv('CHAVE_SENHA')
+    } }
+    buildTypes { release { minifyEnabled false; signingConfig signingConfigs.release } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    sourceSets { main { assets.srcDirs += "$buildDir/site" } }
+    lint { abortOnError true; checkReleaseBuilds true; disable 'IconLauncherShape' }
+}
+tasks.named('preBuild') { dependsOn copiaSite }

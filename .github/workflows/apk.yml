@@ -1,0 +1,40 @@
+name: Montar APK
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', 'index.html', 'guia.html', 'exemplos/**', '.github/workflows/apk.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: apk
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      # Com os segredos CHAVE_B64 e CHAVE_SENHA, as versões novas instalam por cima. Sem eles, usa uma chave nova a cada vez.
+      - name: Chave
+        env: { B64: '${{ secrets.CHAVE_B64 }}', SENHA: '${{ secrets.CHAVE_SENHA }}' }
+        run: |
+          if [ -n "$B64" ]; then echo "$B64" | base64 -d > "$RUNNER_TEMP/chave.jks"; else
+            SENHA=$(openssl rand -hex 16)
+            keytool -genkeypair -keystore "$RUNNER_TEMP/chave.jks" -storepass "$SENHA" -keypass "$SENHA" -alias vtuber -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=VTuber Mobile"
+          fi
+          echo "::add-mask::$SENHA"
+          echo "CHAVE=$RUNNER_TEMP/chave.jks" >> "$GITHUB_ENV"; echo "CHAVE_SENHA=$SENHA" >> "$GITHUB_ENV"
+      - name: Montar
+        run: gradle -p android :app:assembleRelease --no-daemon 2>&1 | tee montar.log
+        shell: bash
+      - name: Conferir
+        run: |
+          APK=android/app/build/outputs/apk/release/app-release.apk; cp "$APK" vtuber-mobile.apk
+          "$(ls -d $ANDROID_HOME/build-tools/* | tail -1)/apksigner" verify --verbose vtuber-mobile.apk | head -5
+          unzip -l vtuber-mobile.apk | grep www/index.html
+      - name: Publicar
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release create "v1.$GITHUB_RUN_NUMBER" vtuber-mobile.apk --title "VTuber Mobile 1.$GITHUB_RUN_NUMBER" --notes "Baixe o vtuber-mobile.apk e abra no Android 8 ou mais novo."
