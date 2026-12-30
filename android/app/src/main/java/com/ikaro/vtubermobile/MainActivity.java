@@ -17,11 +17,12 @@ import android.webkit.WebChromeClient;
 import android.widget.FrameLayout;
 
 public class MainActivity extends Activity {
-    private static final int MIC = 1, ARQ = 2;
+    private static final int MIC = 1, ARQ = 2, GRAVA = 3;
     private FrameLayout caixa;
     private PermissionRequest pedido;
     private ValueCallback<Uri[]> arquivo;
     private boolean avisou;
+    private String cfg;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -31,7 +32,7 @@ public class MainActivity extends Activity {
         Nucleo.de(this).abre(link(getIntent()));
     }
 
-    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); String u = link(i); if (u != null && !Nucleo.de(this).naSala) Nucleo.de(this).abre(u); }
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); String u = link(i); if (u != null && !Nucleo.de(this).naSala && !Nucleo.de(this).comVideo) Nucleo.de(this).abre(u); }
 
     private static String link(Intent i) { return i != null && i.getData() != null ? i.getData().toString() : null; }
 
@@ -44,7 +45,7 @@ public class MainActivity extends Activity {
         // primeiro fecha o que estiver aberto na tela; só depois sai
         n.web.evaluateJavascript("!!(window.voltar&&voltar())", r -> {
             if ("true".equals(r)) return;
-            if (n.naSala) moveTaskToBack(true);
+            if (n.naSala || n.comVideo) moveTaskToBack(true);
             else if (n.web.canGoBack()) n.web.goBack();
             else finish();
         });
@@ -73,9 +74,27 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onActivityResult(int c, int r, Intent d) {
+        if (c == GRAVA) {
+            if (r != RESULT_OK || d == null || cfg == null) return;
+            boolean tela = cfg.contains("\"tela\":true"); Nucleo.de(this).gravar(r, d, cfg); cfg = null;
+            // sai da frente pra pessoa abrir o jogo
+            if (tela && Settings.canDrawOverlays(this)) { android.widget.Toast.makeText(this, "Gravando. Abra o jogo e use a bolinha pra trocar de cena ou parar.", android.widget.Toast.LENGTH_LONG).show(); getWindow().getDecorView().postDelayed(() -> { if (Nucleo.de(this).comVideo) moveTaskToBack(true); }, 900); }
+            return;
+        }
         if (c != ARQ || arquivo == null) return;
         arquivo.onReceiveValue(r == RESULT_OK && d != null && d.getData() != null ? new Uri[]{d.getData()} : null);
         arquivo = null;
+    }
+
+    /** Pede ao Android pra capturar a tela. Sem a bolinha a página dorme fora do app, então avisa antes. */
+    @android.annotation.TargetApi(29) void pedeGravacao(String c) {
+        Runnable vai = () -> { cfg = c; if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 9);
+            try { startActivityForResult(getSystemService(android.media.projection.MediaProjectionManager.class).createScreenCaptureIntent(), GRAVA); } catch (Exception e) { android.widget.Toast.makeText(this, "Este celular não deixa gravar a tela.", android.widget.Toast.LENGTH_LONG).show(); } };
+        if (Settings.canDrawOverlays(this)) { vai.run(); return; }
+        new AlertDialog.Builder(this).setTitle("Ligar a bolinha")
+            .setMessage("Permita que o VTuber Mobile apareça sobre outros apps. Sem isso, o boneco para de falar no vídeo quando você abre o jogo.\n\nDepois de permitir, volte e toque em Gravar de novo.")
+            .setPositiveButton("Permitir", (x, y) -> { try { startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()))); } catch (Exception e) { startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)); } })
+            .setNegativeButton("Gravar assim mesmo", (x, y) -> vai.run()).show();
     }
 
     /** Chamado quando a pessoa entra na sala. */
