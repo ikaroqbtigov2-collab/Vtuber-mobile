@@ -78,7 +78,7 @@ public class MainActivity extends Activity {
             if (r != RESULT_OK || d == null || cfg == null) return;
             boolean tela = cfg.contains("\"tela\":true"); Nucleo.de(this).gravar(r, d, cfg); cfg = null;
             // sai da frente pra pessoa abrir o jogo
-            if (tela && Settings.canDrawOverlays(this)) { android.widget.Toast.makeText(this, "Abra o jogo: a gravação começa em 4 segundos. A bolinha some, mas continua ali. Toque na borda, onde ela estava.", android.widget.Toast.LENGTH_LONG).show(); getWindow().getDecorView().postDelayed(() -> { if (Nucleo.de(this).comVideo) moveTaskToBack(true); }, 900); }
+            if (tela && Settings.canDrawOverlays(this)) { android.widget.Toast.makeText(this, "A gravação começa em alguns segundos. Abra o jogo.", android.widget.Toast.LENGTH_LONG).show(); getWindow().getDecorView().postDelayed(() -> { if (Nucleo.de(this).comVideo) moveTaskToBack(true); }, 900); }
             return;
         }
         if (c != ARQ || arquivo == null) return;
@@ -90,7 +90,14 @@ public class MainActivity extends Activity {
     @android.annotation.TargetApi(29) void pedeGravacao(String c) {
         Runnable vai = () -> { cfg = c; if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 9);
             try { startActivityForResult(getSystemService(android.media.projection.MediaProjectionManager.class).createScreenCaptureIntent(), GRAVA); } catch (Exception e) { android.widget.Toast.makeText(this, "Este celular não deixa gravar a tela.", android.widget.Toast.LENGTH_LONG).show(); } };
-        if (Settings.canDrawOverlays(this)) { vai.run(); return; }
+        if (Settings.canDrawOverlays(this)) {
+            android.content.SharedPreferences p = getSharedPreferences("app", MODE_PRIVATE);
+            if (Build.VERSION.SDK_INT < 34 || !c.contains("\"tela\":true") || p.getInt("dicaApp", 0) >= 2) { vai.run(); return; }
+            new AlertDialog.Builder(this).setTitle("Escolha gravar um app só")
+                .setMessage("Na próxima tela, escolha a opção de gravar um único app e depois toque no jogo.\n\nAssim a bolinha e o menu ficam na sua tela, mas não saem no vídeo. Se você escolher a tela inteira, a bolinha fica invisível pra você também.")
+                .setPositiveButton("Entendi", (x, y) -> { p.edit().putInt("dicaApp", p.getInt("dicaApp", 0) + 1).apply(); vai.run(); }).setNegativeButton("Cancelar", null).show();
+            return;
+        }
         new AlertDialog.Builder(this).setTitle("Ligar a bolinha")
             .setMessage("Permita que o VTuber Mobile apareça sobre outros apps. Sem isso, o boneco para de falar no vídeo quando você abre o jogo.\n\nDepois de permitir, volte e toque em Gravar de novo.")
             .setPositiveButton("Permitir", (x, y) -> { try { startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()))); } catch (Exception e) { startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)); } })

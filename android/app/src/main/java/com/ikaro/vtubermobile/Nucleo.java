@@ -200,6 +200,7 @@ final class Nucleo {
         @JavascriptInterface public boolean abreMic(String t, boolean eco) { return micro.abre(t, eco); }
         @JavascriptInterface public void fechaMic() { micro.fecha(); }
         @JavascriptInterface public boolean podeGravar() { return Build.VERSION.SDK_INT >= 29; }
+        @JavascriptInterface public boolean umApp() { return Build.VERSION.SDK_INT >= 34; }
         @JavascriptInterface public boolean gravando() { return grava != null; }
         @JavascriptInterface public void gravar(String cfg) { h.post(() -> { if (tela != null && !comVideo && Build.VERSION.SDK_INT >= 29) tela.pedeGravacao(cfg); }); }
         @JavascriptInterface public void parar() { h.post(Nucleo.this::paraGravar); }
