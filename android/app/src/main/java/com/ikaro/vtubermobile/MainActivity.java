@@ -94,7 +94,7 @@ public class MainActivity extends Activity {
             android.content.SharedPreferences p = getSharedPreferences("app", MODE_PRIVATE);
             if (Build.VERSION.SDK_INT < 34 || !c.contains("\"tela\":true") || p.getInt("dicaApp", 0) >= 2) { vai.run(); return; }
             new AlertDialog.Builder(this).setTitle("Escolha gravar um app só")
-                .setMessage("Na próxima tela, escolha a opção de gravar um único app e depois toque no jogo.\n\nAssim a bolinha e o menu ficam na sua tela, mas não saem no vídeo. Se você escolher a tela inteira, a bolinha fica invisível pra você também.")
+                .setMessage("Na próxima tela, se aparecer a opção de um único app, escolha ela e depois toque no jogo.\n\nAssim a bolinha e o menu ficam na sua tela, mas não saem no vídeo. Na tela inteira, a bolinha fica invisível pra você também.")
                 .setPositiveButton("Entendi", (x, y) -> { p.edit().putInt("dicaApp", p.getInt("dicaApp", 0) + 1).apply(); vai.run(); }).setNegativeButton("Cancelar", null).show();
             return;
         }
