@@ -74,7 +74,7 @@ final class Gravador {
     };
     private final DisplayManager.DisplayListener giro = new DisplayManager.DisplayListener() {
         @Override public void onDisplayAdded(int i) { } @Override public void onDisplayRemoved(int i) { }
-        @Override public void onDisplayChanged(int i) { if (i == Display.DEFAULT_DISPLAY) n.bolinha.encosta(); if (i == Display.DEFAULT_DISPLAY && !tamanhoVeio) { Point p = telaReal(); captura(p.x, p.y); } }
+        @Override public void onDisplayChanged(int i) { if (i == Display.DEFAULT_DISPLAY) { n.bolinha.encosta(); h.postDelayed(n.bolinha::encosta, 500); } if (i == Display.DEFAULT_DISPLAY && !tamanhoVeio) { Point p = telaReal(); captura(p.x, p.y); } }
     };
     @SuppressWarnings("deprecation") private Point telaReal() { Point p = new Point(); serv.getSystemService(DisplayManager.class).getDisplay(Display.DEFAULT_DISPLAY).getRealSize(p); return p; }
 

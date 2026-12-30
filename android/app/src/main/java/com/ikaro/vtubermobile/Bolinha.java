@@ -44,7 +44,7 @@ final class Bolinha {
         p.gravity = Gravity.TOP | Gravity.START; return p;
     }
 
-    @SuppressWarnings("deprecation") private Point tela() { Point p = new Point(); n.wm.getDefaultDisplay().getSize(p); return p; }
+    @SuppressWarnings("deprecation") private Point tela() { Point p = new Point(); c.getSystemService(android.hardware.display.DisplayManager.class).getDisplay(android.view.Display.DEFAULT_DISPLAY).getRealSize(p); return p; }
 
     @SuppressLint("ClickableViewAccessibility")
     void mostra() {
