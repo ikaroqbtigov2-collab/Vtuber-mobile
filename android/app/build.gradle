@@ -1,7 +1,7 @@
 plugins { id 'com.android.application' }
 // O site é copiado pra dentro do app na hora de montar
 def copiaSite = tasks.register('copiaSite', Copy) {
-    from("$rootDir/..") { include 'index.html', 'guia.html', 'exemplos/**' }
+    from("$rootDir/..") { include 'index.html', 'guia.html', 'privacidade.html', 'icone.png', 'exemplos/**' }
     into "$buildDir/site/www"
 }
 android {
@@ -19,6 +19,7 @@ android {
         storePassword System.getenv('CHAVE_SENHA'); keyAlias 'vtuber'; keyPassword System.getenv('CHAVE_SENHA')
     } }
     buildTypes { release { minifyEnabled false; signingConfig signingConfigs.release } }
+    buildFeatures { buildConfig true }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     sourceSets { main { assets.srcDirs += "$buildDir/site" } }
     lint { abortOnError true; checkReleaseBuilds true; disable 'IconLauncherShape' }

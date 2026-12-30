@@ -58,7 +58,7 @@ final class Nucleo {
     private void cria() {
         ctx = new MutableContextWrapper(app);
         web = new WebView(ctx);
-        web.setBackgroundColor(0xFF15101C);
+        web.setBackgroundColor(0xFF0B1A1E);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setSupportZoom(false); s.setTextZoom(100);
@@ -94,7 +94,7 @@ final class Nucleo {
 
     private static String caminho(Uri u) { String p = u.getPath(); p = p.length() <= PASTA.length() ? "" : p.substring(PASTA.length()); return p.isEmpty() ? "index.html" : p; }
 
-    private static String tipo(String n) { return n.endsWith(".html") ? "text/html" : n.endsWith(".png") ? "image/png" : n.endsWith(".glb") ? "application/octet-stream" : "text/plain"; }
+    private static String tipo(String n) { return n.endsWith(".html") ? "text/html" : n.endsWith(".png") ? "image/png" : n.endsWith(".glb") || n.endsWith(".psd") ? "application/octet-stream" : "text/plain"; }
 
     /** O site vem dentro do APK: abre sem esperar a internet. */
     private WebResourceResponse arquivo(Uri u) {
@@ -102,7 +102,7 @@ final class Nucleo {
         try {
             InputStream i = app.getAssets().open("www/" + n);
             HashMap<String, String> c = new HashMap<>(); c.put("Cache-Control", "no-cache");
-            if (n.endsWith(".glb")) c.put("Content-Disposition", "attachment");
+            if (n.endsWith(".glb") || n.endsWith(".psd")) c.put("Content-Disposition", "attachment");
             return new WebResourceResponse(tipo(n), n.endsWith(".html") ? "utf-8" : null, 200, "OK", c, i);
         } catch (Exception e) { return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", new HashMap<>(), new ByteArrayInputStream(new byte[0])); }
     }
@@ -140,17 +140,21 @@ final class Nucleo {
         js("sala.fundo(true)");
         tira(); ctx.setBaseContext(app);
         // Uma janela de 2 pixels mantém a página ativa: sem isso o Android pausa a voz e a boca.
-        if (Settings.canDrawOverlays(app)) try {
+        if (Settings.canDrawOverlays(app)) {
+          try {
             WindowManager.LayoutParams p = new WindowManager.LayoutParams(2, 2, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED, PixelFormat.TRANSLUCENT);
             p.gravity = Gravity.TOP | Gravity.START; p.alpha = .5f;
             wm.addView(web, p); noCanto = true; bolinha.mostra();
-        } catch (Exception ignored) { }
+          } catch (Exception ignored) { }
+        } else {
+            Toast.makeText(app, "Pra voz não parar aqui fora, permita que o app apareça sobre outros apps.", Toast.LENGTH_LONG).show();
+        }
         web.onResume(); web.resumeTimers();
     }
 
     void entrou() {
-        naSala = true; mudo = false; danca = false; exp = "neutro";
+        naSala = true; mudo = false; danca = false;
         try { app.startForegroundService(new Intent(app, SalaService.class)); } catch (Exception e) { Toast.makeText(app, "O Android não deixou manter a sala ligada em segundo plano.", Toast.LENGTH_LONG).show(); }
         if (tela != null) tela.entrou();
     }
@@ -164,6 +168,7 @@ final class Nucleo {
     /** O que a página pode pedir ao app. */
     private final class Ponte {
         @JavascriptInterface public void entrou(String codigo) { h.post(Nucleo.this::entrou); }
+        @JavascriptInterface public int versao() { return BuildConfig.VERSION_CODE; }
         @JavascriptInterface public void saiu() { h.post(Nucleo.this::saiu); }
         @JavascriptInterface public void estado(String e, boolean m, boolean d) { h.post(() -> { exp = e; mudo = m; danca = d; bolinha.atualiza(); }); }
         @JavascriptInterface public void copiar(String t) { h.post(() -> ((ClipboardManager) app.getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Link", t))); }

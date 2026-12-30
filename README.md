@@ -1,27 +1,27 @@
-# Sala VTuber
+# VTuber Mobile
 
-Até três pessoas entram pelo link, cada uma no próprio celular, e os bonecos mexem a boca com a voz de cada uma.
+Três amigos, cada um no próprio celular, aparecem juntos numa live como VTubers. A boca de cada boneco segue a voz de cada pessoa.
 
-Site: https://ikaroqbtigov2-collab.github.io/Vtuber-mobile/
+- **App Android:** [baixar a versão mais nova](https://github.com/ikaroqbtigov2-collab/Vtuber-mobile/releases/latest)
+- **Site:** https://ikaroqbtigov2-collab.github.io/Vtuber-mobile/
 
-## Usar
+## O que faz
 
-1. Abra o site, escolha o boneco e toque em **Entrar na sala** (permita o microfone).
-2. Toque em **Convidar** e mande o link para os amigos.
-3. Use fone de ouvido.
+- Sala por código, com voz direta entre os celulares
+- Bonecos prontos (Rubi, Bruma, Tosta e Cogu) ou o seu: imagens, PSD em camadas, GLB ou VRM
+- Modo TikTok (transmite a tela) e PRISM Live (link com fundo transparente)
+- Bolinha flutuante com expressões e sala que continua em segundo plano no Android
+- Conta opcional por e-mail
 
-**TikTok:** toque em **Limpar** e transmita a tela do celular.
+## Ligar as contas
 
-**PRISM Live:** toque em **Layout**, escolha a posição, copie o link e cole no PRISM em Meu Estúdio > Widget > Web. O fundo é transparente.
+1. Crie um projeto em https://console.firebase.google.com e adicione um app da Web.
+2. Em Authentication, ative **E-mail/senha**.
+3. Em Firestore Database, crie o banco e cole as regras de `servidor/firestore.rules`.
+4. Coloque `apiKey` e `projectId` em `servidor/conta.json` e monte o site de novo.
 
-As vozes vão direto de um celular para o outro (WebRTC). O PeerJS só faz a conexão entre eles.
+## Assinatura do app
 
-## Usar seu próprio modelo
+Para as versões novas instalarem por cima das antigas, crie os segredos `CHAVE_B64` e `CHAVE_SENHA` em Settings > Secrets and variables > Actions.
 
-Toque em **Meu modelo** e coloque imagens (2D) ou um arquivo GLB ou VRM (3D). O passo a passo e os prompts estão em [guia.html](https://ikaroqbtigov2-collab.github.io/Vtuber-mobile/guia.html), com exemplos na pasta `exemplos`.
-
-## Créditos
-
-Modelo "Smiling Friends - Charlie" de [ASideOfChidori](https://sketchfab.com/3d-models/smiling-friends-charlie-20b5a9fa44d84b759b61fb6ac5432864), licença [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/), modificado (olhos, boca, expressões e animação). Projeto de fã, sem ligação com os donos da série.
-
-Bibliotecas: three.js, three-vrm e PeerJS (MIT).
+Bibliotecas: three.js, three-vrm, PeerJS e ag-psd (MIT).

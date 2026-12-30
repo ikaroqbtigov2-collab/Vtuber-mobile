@@ -1,21 +1,20 @@
-<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Como criar seu modelo</title><style>
-*{box-sizing:border-box;margin:0}body{font:500 16px/1.55 ui-rounded,"SF Pro Rounded","Nunito",system-ui,sans-serif;color:#15101c;background:#fff}main{max-width:680px;margin:auto;padding:22px 16px 60px}
-h1{font-size:30px;line-height:1.1;margin:14px 0 10px}h2{font-size:23px;line-height:1.2;margin:40px 0 8px}h3{font-size:17px;margin:24px 0 4px}p,li{max-width:62ch}p{margin:8px 0}ol,ul{padding-left:22px;margin:8px 0}li{margin:5px 0}a{color:#0b57b4}
-.v{display:inline-flex;align-items:center;min-height:44px;font-weight:700}.fig{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}.fig figure{border:2.5px solid #15101c;border-radius:12px;padding:6px;text-align:center;font-weight:700;font-size:13px;background:#ffe3bd}.fig img{width:100%;display:block}.fig a{color:inherit}
-table{border-collapse:collapse;width:100%;font-size:14.5px;margin:12px 0}th,td{text-align:left;padding:8px 8px 8px 0;border-bottom:1.5px solid #ddd6e8;vertical-align:top}code{font:600 .92em ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
-.pr{border:2.5px solid #15101c;border-radius:14px;margin:12px 0;overflow:hidden}.pr header{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#ffd84a;border-bottom:2.5px solid #15101c;padding:7px 7px 7px 13px;font-weight:700}.pr pre{white-space:pre-wrap;overflow-wrap:anywhere;font:500 14px/1.5 ui-monospace,Menlo,Consolas,monospace;padding:13px;max-height:340px;overflow:auto;background:#faf8fd}
-button,.b{font-family:inherit;font-weight:700;font-size:15px;color:#15101c;background:#fff;border:2.5px solid #15101c;border-radius:11px;min-height:42px;padding:0 14px;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}.b{margin:4px 6px 4px 0}:focus-visible{outline:3px solid #0b57b4;outline-offset:2px}
-</style></head><body><main>
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Como criar seu modelo</title><style>:root{--f0:#0b1a1e;--f1:#12282e;--l:#2b4d56;--t:#f3f1e9;--s:#b5c8ca;--a:#ffb84d}
+*{box-sizing:border-box;margin:0}body{font:400 16.5px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--t);background:var(--f0)}main{max-width:680px;margin:auto;padding:22px 16px 70px}
+h1{font-size:30px;line-height:1.15;margin:14px 0 10px}h2{font-size:23px;line-height:1.2;margin:44px 0 8px}h3{font-size:17.5px;margin:26px 0 4px}p,li{max-width:62ch;color:var(--s)}b{color:var(--t)}p{margin:9px 0}ol,ul{padding-left:22px;margin:9px 0}li{margin:6px 0}a{color:var(--a)}
+.v{display:inline-flex;align-items:center;min-height:44px;font-weight:600}.fig{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}.fig figure{border:1px solid var(--l);border-radius:14px;padding:6px;text-align:center;font-weight:600;font-size:13px;line-height:1.25;background:#1f4a52}.fig img{width:100%;display:block}.fig a{color:var(--t);text-decoration:none}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:12px 0}th,td{text-align:left;padding:9px 8px 9px 0;border-bottom:1px solid var(--l);vertical-align:top}td{color:var(--s)}code{font:600 .9em ui-monospace,Menlo,Consolas,monospace;color:var(--t);overflow-wrap:anywhere}
+.pr{border:1px solid var(--l);border-radius:16px;margin:12px 0;overflow:hidden;background:var(--f1)}.pr header{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--l);padding:8px 8px 8px 15px;font-weight:600}.pr pre{white-space:pre-wrap;overflow-wrap:anywhere;font:400 14px/1.55 ui-monospace,Menlo,Consolas,monospace;padding:15px;max-height:340px;overflow:auto;color:var(--s)}
+button,.b{font:inherit;font-weight:600;font-size:15px;color:#221503;background:var(--a);border:0;border-radius:12px;min-height:44px;padding:0 16px;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}.b{margin:4px 6px 4px 0}:focus-visible{outline:2.5px solid var(--t);outline-offset:2px}</style></head><body><main>
 <a class="v" href="./">Voltar pra sala</a>
 <h1>Como criar seu modelo</h1>
-<p>O site ouve o microfone e troca a boca do boneco. Você só entrega as peças: imagens, se for 2D, ou um arquivo com a boca preparada, se for 3D. O 2D é bem mais fácil e dá pra fazer tudo pelo celular.</p>
-<p><a href="#d2">2D com imagens</a> · <a href="#d3">3D com GLB ou VRM</a> · <a href="#erro">Se der errado</a></p>
+<p>O site ouve o microfone e troca a boca do boneco. Existem três jeitos de trazer um boneco seu, do mais simples ao mais completo: quatro imagens, um PSD em camadas ou um modelo 3D.</p>
+<p><a href="#d2">Quatro imagens</a> · <a href="#dp">PSD em camadas</a> · <a href="#d3">3D com GLB ou VRM</a> · <a href="#erro">Se der errado</a></p>
 
-<h2 id="d2">2D com imagens</h2>
+<h2 id="d2">Quatro imagens</h2>
 <p>São desenhos do mesmo boneco, na mesma posição, mudando só o rosto. O site troca um pelo outro e faz ele pular, balançar e acenar com o corpo.</p>
 <div class="fig"><figure><a href="exemplos/nuvem-parado.png" download><img src="exemplos/nuvem-parado.png" alt="Nuvem de olhos abertos e boca fechada">Boca fechada</a></figure><figure><a href="exemplos/nuvem-falando.png" download><img src="exemplos/nuvem-falando.png" alt="Nuvem de olhos abertos e boca aberta">Boca aberta</a></figure><figure><a href="exemplos/nuvem-piscando.png" download><img src="exemplos/nuvem-piscando.png" alt="Nuvem de olhos fechados e boca fechada">Olho fechado</a></figure><figure><a href="exemplos/nuvem-piscafala.png" download><img src="exemplos/nuvem-piscafala.png" alt="Nuvem de olhos fechados e boca aberta">Olho fechado e boca aberta</a></figure></div>
 <p>Toque nas imagens pra baixar e testar. Só <b>Boca fechada</b> é obrigatória, mas com as quatro ele fala e pisca direito.</p>
-<ol><li>Crie a imagem <b>Boca fechada</b> com o prompt 1.</li><li>Na mesma conversa, peça as outras três com o prompt 2, uma por vez.</li><li>No site, toque em <b>Meu modelo</b>, depois em <b>2D</b>, e coloque cada imagem no lugar dela.</li></ol>
+<ol><li>Crie a imagem <b>Boca fechada</b> com o prompt 1.</li><li>Na mesma conversa, peça as outras três com o prompt 2, uma por vez.</li><li>No site, toque em <b>Meu modelo</b>, depois em <b>Imagens</b>, e coloque cada imagem no lugar dela.</li></ol>
 <div class="pr"><header>Prompt 1: boca fechada<button>Copiar</button></header><pre>Crie um personagem original para eu usar como avatar 2D em lives.
 
 Personagem: [DESCREVA AQUI: o que ele é, cores, roupa, acessório]
@@ -44,6 +43,33 @@ Opcionais:
 - o rosto: triste
 - o rosto: surpreso, com olhos arregalados</pre></div>
 <p>Se a IA mudar o corpo de uma imagem pra outra, ele vai tremer. Peça de novo ou edite só a boca num app de desenho, como o ibisPaint, copiando a imagem de boca fechada.</p>
+
+<h2 id="dp">PSD em camadas</h2>
+<p>É a mesma arte que se faz pro Live2D: um PSD com cada parte do personagem numa camada. O app lê o nome das camadas e anima sozinho. A cabeça vira com profundidade, os olhos acompanham, o cabelo balança com atraso e a boca abre com a voz.</p>
+<p>Pra ver como fica, baixe a Rubi e importe em <b>Meu modelo</b>, <b>Camadas</b>.</p><a class="b" href="exemplos/raposa.psd" download>Baixar raposa.psd</a>
+<h3>Como separar</h3>
+<ul><li>Desenhe o que fica escondido: a testa atrás da franja, o pescoço atrás do queixo, o olho inteiro atrás da pálpebra.</li><li>Boca aberta e olho fechado podem ficar em camadas invisíveis. O app acha pelo nome.</li><li>Salve em RGB de 8 bits, de frente e com até 150 MB. Photoshop, Clip Studio, Krita e ibisPaint exportam PSD.</li></ul>
+<h3>Nomes das camadas</h3>
+<table><tr><th>Parte</th><th>Nome da camada</th></tr>
+<tr><td>Cabelo</td><td><code>franja</code>, <code>cabelo lado esquerdo</code>, <code>cabelo lado direito</code>, <code>cabelo tras</code></td></tr>
+<tr><td>Rosto</td><td><code>rosto</code>, <code>nariz</code>, <code>bochecha</code>, <code>orelha</code>, <code>chapeu</code>, <code>oculos</code></td></tr>
+<tr><td>Olhos</td><td><code>branco do olho direito</code>, <code>iris direita</code>, <code>cilios olho direito</code>, <code>olho direito fechado</code>, <code>sobrancelha direita</code>, e o mesmo pro esquerdo</td></tr>
+<tr><td>Boca</td><td><code>boca fechada</code>, <code>boca meio aberta</code>, <code>boca aberta</code></td></tr>
+<tr><td>Corpo</td><td><code>corpo</code>, <code>braco esquerdo</code>, <code>braco direito</code>, <code>cauda</code></td></tr>
+<tr><td>Só numa expressão</td><td><code>feliz</code>, <code>bravo</code>, <code>triste</code> ou <code>surpreso</code> no nome</td></tr></table>
+<p>Também funciona em inglês, como <code>front hair</code>, <code>eye white L</code> e <code>mouth open</code>.</p>
+<h3>Arquivos do Live2D</h3>
+<p>Os arquivos <code>.moc3</code> e <code>.model3.json</code> não abrem aqui, porque a Live2D exige um contrato pra apps que carregam modelos de qualquer pessoa. Se o seu VTuber foi feito em Live2D, peça ao artista o PSD em camadas que ele usou.</p>
+<div class="pr"><header>Prompt: pedir ao artista<button>Copiar</button></header><pre>Oi! Preciso do meu personagem em PSD com as partes separadas em camadas, pra usar num app de VTuber.
+
+- RGB, 8 bits, de frente, tela de até 3000 x 4000 pixels
+- uma camada por parte, já com o desenho completo embaixo do que fica coberto
+- nomes: franja, cabelo lado esquerdo, cabelo lado direito, cabelo tras, rosto, nariz, bochecha, corpo, braco esquerdo, braco direito
+- olhos, um de cada lado: branco do olho direito, iris direita, cilios olho direito, olho direito fechado, sobrancelha direita (e o mesmo para o esquerdo)
+- bocas: boca fechada, boca meio aberta, boca aberta
+- boca aberta e olhos fechados podem ficar com a camada invisível
+
+Pode me mandar o PSD e confirmar que posso usar em lives?</pre></div>
 
 <h2 id="d3">3D com GLB ou VRM</h2>
 <p>Aqui o arquivo já precisa vir com os movimentos dentro. A boca abre por uma <b>shape key</b> (também chamada de blend shape ou morph target): uma segunda forma da malha, guardada com um nome. O site procura esse nome e mexe nela conforme sua voz.</p>

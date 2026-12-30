@@ -2,7 +2,7 @@ name: Montar APK
 on:
   push:
     branches: [main]
-    paths: ['android/**', 'index.html', 'guia.html', 'exemplos/**', '.github/workflows/apk.yml']
+    paths: ['android/**', 'index.html', 'guia.html', 'privacidade.html', 'icone.png', 'exemplos/**', '.github/workflows/apk.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -36,5 +36,5 @@ jobs:
           "$(ls -d $ANDROID_HOME/build-tools/* | tail -1)/apksigner" verify --verbose vtuber-mobile.apk | head -5
           unzip -l vtuber-mobile.apk | grep www/index.html
       - name: Publicar
-        env: { GH_TOKEN: '${{ github.token }}' }
-        run: gh release create "v1.$GITHUB_RUN_NUMBER" vtuber-mobile.apk --title "VTuber Mobile 1.$GITHUB_RUN_NUMBER" --notes "Baixe o vtuber-mobile.apk e abra no Android 8 ou mais novo."
+        env: { GH_TOKEN: '${{ github.token }}', B64: '${{ secrets.CHAVE_B64 }}' }
+        run: gh release create "v1.$GITHUB_RUN_NUMBER" vtuber-mobile.apk --title "VTuber Mobile 1.$GITHUB_RUN_NUMBER" --notes "Baixe o vtuber-mobile.apk e abra no Android 8 ou mais novo.$([ -n "$B64" ] || echo " Esta versão usa uma chave provisória: desinstale a anterior antes.")"

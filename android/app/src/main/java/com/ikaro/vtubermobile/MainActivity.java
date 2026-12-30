@@ -41,9 +41,13 @@ public class MainActivity extends Activity {
 
     @Override public void onBackPressed() {
         Nucleo n = Nucleo.de(this);
-        if (n.naSala) moveTaskToBack(true);
-        else if (n.web.canGoBack()) n.web.goBack();
-        else super.onBackPressed();
+        // primeiro fecha o que estiver aberto na tela; só depois sai
+        n.web.evaluateJavascript("!!(window.voltar&&voltar())", r -> {
+            if ("true".equals(r)) return;
+            if (n.naSala) moveTaskToBack(true);
+            else if (n.web.canGoBack()) n.web.goBack();
+            else finish();
+        });
     }
 
     void pedeMic(PermissionRequest r) {

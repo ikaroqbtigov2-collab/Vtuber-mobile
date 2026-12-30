@@ -1,0 +1,14 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    // Cada pessoa só lê e muda o próprio perfil
+    match /usuarios/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['nome', 'boneco', 'sala'])
+        && request.resource.data.nome is string && request.resource.data.nome.size() <= 40
+        && request.resource.data.boneco is string && request.resource.data.boneco.size() <= 40
+        && request.resource.data.sala is string && request.resource.data.sala.size() <= 40;
+    }
+  }
+}
