@@ -162,7 +162,10 @@ final class Gravador {
         }
         void avisa() { web.evaluateJavascript("window.__tela&&__tela(" + cw + "," + ch + ")", null); }
         void poe(float x, float y, float w, float hh) { r = new float[]{x, y, w, hh}; arruma(); }
-        void arruma() { boolean v = r[2] > 0 && r[3] > 0; tela.setAlpha(v ? 1 : 0); if (!v) return; float x = (r[2] * W + 2) / cw, y = (r[3] * H + 2) / ch; tela.setScaleX(x); tela.setScaleY(y); tela.setTranslationX(r[0] * W - 1 - (M - cw) / 2 * x); tela.setTranslationY(r[1] * H - 1 - (M - ch) / 2 * y); }
+        void arruma() { boolean v = r[2] > 0 && r[3] > 0; tela.setAlpha(v ? 1 : 0); if (!v) return; 
+            // a mesma escala nos dois lados: enquanto a página não responde ao giro, corta em vez de esticar
+            float s = Math.max((r[2] * W + 2) / cw, (r[3] * H + 2) / ch); tela.setScaleX(s); tela.setScaleY(s); tela.setTranslationX((r[0] + r[2] / 2) * W - M / 2f * s); tela.setTranslationY((r[1] + r[3] / 2) * H - M / 2f * s);
+        }
     }
     private final class Cena {
         @JavascriptInterface public void pronta() { h.post(Gravador.this::vale); }
