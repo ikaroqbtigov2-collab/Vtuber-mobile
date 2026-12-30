@@ -2,13 +2,17 @@
 
 Até três pessoas entram pelo link, cada uma no próprio celular, e os bonecos mexem a boca com a voz de cada uma.
 
-Site: https://ikaroqbtigov2-collab.github.io/vtuber-mobile/
+Site: https://ikaroqbtigov2-collab.github.io/Vtuber-mobile/
 
 ## Usar
 
 1. Abra o site, escolha o boneco e toque em **Entrar na sala** (permita o microfone).
 2. Toque em **Convidar** e mande o link para os amigos.
-3. Use fone de ouvido. Toque em **Limpar** antes de transmitir a tela.
+3. Use fone de ouvido.
+
+**TikTok:** toque em **Limpar** e transmita a tela do celular.
+
+**PRISM Live:** toque em **Layout**, escolha a posição, copie o link e cole no PRISM em Meu Estúdio > Widget > Web. O fundo é transparente.
 
 As vozes vão direto de um celular para o outro (WebRTC). O PeerJS só faz a conexão entre eles.
 
