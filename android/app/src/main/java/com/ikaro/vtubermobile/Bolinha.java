@@ -110,9 +110,9 @@ final class Bolinha {
 
     void atualiza() {
         for (Carinha x : caras) x.liga(x.id.equals(n.exp));
-        if (mudo != null) { mudo.setText(n.mudo ? "Mudo" : "Mutar"); mudo.setBackground(caixa(n.mudo ? AMARELO : Color.WHITE, 11)); }
+        if (mudo != null) { mudo.setText(n.semMic ? "Pegar mic" : n.mudo ? "Mudo" : "Mutar"); mudo.setBackground(caixa(n.semMic ? 0xFFFF9D5C : n.mudo ? AMARELO : Color.WHITE, 11)); }
         if (danca != null) danca.setBackground(caixa(n.danca ? AMARELO : Color.WHITE, 11));
-        if (bola != null) { GradientDrawable g = new GradientDrawable(); g.setShape(GradientDrawable.OVAL); g.setStroke(dp(3), n.mudo ? 0xFFD93025 : TINTA); bola.setForeground(g); }
+        if (bola != null) { GradientDrawable g = new GradientDrawable(); g.setShape(GradientDrawable.OVAL); g.setStroke(dp(3), n.semMic ? 0xFFFF7A1A : n.mudo ? 0xFFD93025 : TINTA); bola.setForeground(g); }
     }
 
     /** Desenha a carinha de cada expressão. */

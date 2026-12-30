@@ -48,7 +48,7 @@ final class Nucleo {
     WebView web;
     private MainActivity tela;
     private boolean noCanto;
-    boolean naSala, mudo, danca;
+    boolean naSala, mudo, danca, semMic;
     String exp = "neutro";
     final Bolinha bolinha;
 
@@ -83,7 +83,10 @@ final class Nucleo {
         web.setWebChromeClient(new WebChromeClient() {
             @Override public void onPermissionRequest(PermissionRequest r) {
                 boolean som = false; for (String x : r.getResources()) som |= PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(x);
-                if (som && nosso(r.getOrigin().buildUpon().path(PASTA).build()) && tela != null) tela.pedeMic(r); else r.deny();
+                if (!som || !nosso(r.getOrigin().buildUpon().path(PASTA).build())) { r.deny(); return; }
+                // com a permissão já dada, dá pra pegar o microfone de volta mesmo com outro app na frente
+                if (app.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) r.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+                else if (tela != null) tela.pedeMic(r); else r.deny();
             }
             @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) { return tela != null && tela.escolhe(cb, p); }
         });
@@ -154,12 +157,19 @@ final class Nucleo {
     }
 
     void entrou() {
-        naSala = true; mudo = false; danca = false;
+        naSala = true; mudo = false; danca = false; semMic = false;
         try { app.startForegroundService(new Intent(app, SalaService.class)); } catch (Exception e) { Toast.makeText(app, "O Android não deixou manter a sala ligada em segundo plano.", Toast.LENGTH_LONG).show(); }
         if (tela != null) tela.entrou();
     }
 
-    void saiu() { naSala = false; bolinha.some(); app.stopService(new Intent(app, SalaService.class)); if (noCanto) { tira(); } }
+    private boolean chamada;
+    /** Como num app de ligação: enquanto a sala está em modo chamada, o microfone fica com ela. */
+    private void emChamada(boolean on) {
+        if (on == chamada) return;
+        try { ((android.media.AudioManager) app.getSystemService(Context.AUDIO_SERVICE)).setMode(on ? android.media.AudioManager.MODE_IN_COMMUNICATION : android.media.AudioManager.MODE_NORMAL); chamada = on; } catch (Exception ignored) { }
+    }
+
+    void saiu() { emChamada(false); naSala = false; bolinha.some(); app.stopService(new Intent(app, SalaService.class)); if (noCanto) { tira(); } }
 
     void abreApp() { app.startActivity(new Intent(app, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)); }
 
@@ -168,6 +178,12 @@ final class Nucleo {
     /** O que a página pode pedir ao app. */
     private final class Ponte {
         @JavascriptInterface public void entrou(String codigo) { h.post(Nucleo.this::entrou); }
+        @JavascriptInterface public void microfone(boolean ok) { h.post(() -> { semMic = !ok; if (!ok && naSala) emChamada(true); bolinha.atualiza(); }); }
+        /** 1: algum app está recebendo silêncio; 0: ninguém; -1: o Android não informa. */
+        @JavascriptInterface public int silenciado() {
+            if (Build.VERSION.SDK_INT < 29) return -1;
+            try { for (android.media.AudioRecordingConfiguration c : ((android.media.AudioManager) app.getSystemService(Context.AUDIO_SERVICE)).getActiveRecordingConfigurations()) if (c.isClientSilenced()) return 1; return 0; } catch (Exception e) { return -1; }
+        }
         @JavascriptInterface public int versao() { return BuildConfig.VERSION_CODE; }
         @JavascriptInterface public void saiu() { h.post(Nucleo.this::saiu); }
         @JavascriptInterface public void estado(String e, boolean m, boolean d) { h.post(() -> { exp = e; mudo = m; danca = d; bolinha.atualiza(); }); }
