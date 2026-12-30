@@ -51,7 +51,6 @@ final class Nucleo {
     boolean naSala, mudo, danca, semMic;
     String exp = "neutro";
     final Bolinha bolinha;
-    final Escuta escuta = new Escuta(this);
 
     private Nucleo(Context c) { app = c; wm = (WindowManager) c.getSystemService(Context.WINDOW_SERVICE); bolinha = new Bolinha(this); cria(); }
 
@@ -134,7 +133,7 @@ final class Nucleo {
     void naTela(MainActivity a, FrameLayout f) {
         tela = a; bolinha.some();
         if (web.getParent() != f) { tira(); ctx.setBaseContext(a); f.addView(web, new FrameLayout.LayoutParams(-1, -1)); }
-        web.onResume(); js("sala.fundo(false)"); js("sala.divisao()");
+        web.onResume(); js("sala.fundo(false)");
     }
 
     void saiuDaTela(MainActivity a, FrameLayout f) {
@@ -163,7 +162,7 @@ final class Nucleo {
         if (tela != null) tela.entrou();
     }
 
-    void saiu() { escuta.desliga(); naSala = false; bolinha.some(); app.stopService(new Intent(app, SalaService.class)); if (noCanto) { tira(); } }
+    void saiu() { naSala = false; bolinha.some(); app.stopService(new Intent(app, SalaService.class)); if (noCanto) { tira(); } }
 
     void abreApp() { app.startActivity(new Intent(app, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)); }
 
@@ -178,13 +177,6 @@ final class Nucleo {
             if (Build.VERSION.SDK_INT < 29) return -1;
             try { for (android.media.AudioRecordingConfiguration c : ((android.media.AudioManager) app.getSystemService(Context.AUDIO_SERVICE)).getActiveRecordingConfigurations()) if (c.isClientSilenced()) return 1; return 0; } catch (Exception e) { return -1; }
         }
-        /** A pessoa ligou o microfone dividido nas configurações de acessibilidade? */
-        @JavascriptInterface public boolean dividido() { return EscutaService.ligado; }
-        @JavascriptInterface public boolean ouvir(boolean on) {
-            if (!on) { escuta.desliga(); return true; }
-            return EscutaService.ligado && app.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED && escuta.liga();
-        }
-        @JavascriptInterface public void pedeDivisao() { h.post(() -> { if (tela != null) tela.pedeDivisao(); }); }
         @JavascriptInterface public int versao() { return BuildConfig.VERSION_CODE; }
         @JavascriptInterface public void saiu() { h.post(Nucleo.this::saiu); }
         @JavascriptInterface public void estado(String e, boolean m, boolean d) { h.post(() -> { exp = e; mudo = m; danca = d; bolinha.atualiza(); }); }

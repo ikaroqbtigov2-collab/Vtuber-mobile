@@ -90,17 +90,6 @@ public class MainActivity extends Activity {
             .setNegativeButton("Agora não", null).show();
     }
 
-    /** Explica pra que serve antes de mandar pra tela do Android. */
-    void pedeDivisao() {
-        String extra = Build.VERSION.SDK_INT >= 33 ? "\n\nSe aparecer \"Configuração restrita\", toque em Dados do app, abra os três pontinhos no canto e escolha \"Permitir configurações restritas\". Depois tente de novo." : "";
-        AlertDialog.Builder b = new AlertDialog.Builder(this).setTitle("Dividir o microfone")
-            .setMessage("O Android só deixa dois apps ouvirem ao mesmo tempo se um deles tiver a permissão de acessibilidade.\n\nO app usa isso só pra ouvir sua voz e mexer a boca do boneco. Ele não lê a tela, não vê o que você digita e não toca em nada. Dá pra desligar quando quiser.\n\nNa próxima tela, ache \"Dividir o microfone\" em apps instalados e ligue." + extra)
-            .setPositiveButton("Abrir configurações", (d, w) -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)))
-            .setNegativeButton("Agora não", null);
-        if (Build.VERSION.SDK_INT >= 33) b.setNeutralButton("Dados do app", (d, w) -> startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))));
-        b.show();
-    }
-
     @SuppressWarnings("deprecation")
     void imersivo(boolean on) {
         getWindow().getDecorView().setSystemUiVisibility(on ? View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION : 0);

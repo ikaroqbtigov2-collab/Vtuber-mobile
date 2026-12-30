@@ -19,9 +19,5 @@
                 <data android:scheme="https" android:host="ikaroqbtigov2-collab.github.io" android:pathPrefix="/Vtuber-mobile" /></intent-filter>
         </activity>
         <service android:name=".SalaService" android:exported="false" android:foregroundServiceType="microphone|mediaPlayback" android:stopWithTask="false" />
-        <service android:name=".EscutaService" android:exported="false" android:label="@string/escuta" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>
-            <meta-data android:name="android.accessibilityservice" android:resource="@xml/escuta" />
-        </service>
     </application>
 </manifest>
