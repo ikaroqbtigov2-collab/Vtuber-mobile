@@ -55,8 +55,9 @@ final class Nucleo {
     /** Só existe enquanto um vídeo está sendo gravado. */
     volatile Gravador grava;
     volatile boolean comVideo;
+    final Micro micro;
 
-    private Nucleo(Context c) { app = c; wm = (WindowManager) c.getSystemService(Context.WINDOW_SERVICE); bolinha = new Bolinha(this); cria(); }
+    private Nucleo(Context c) { app = c; wm = (WindowManager) c.getSystemService(Context.WINDOW_SERVICE); bolinha = new Bolinha(this); cria(); micro = new Micro(this); }
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     private void cria() {
@@ -78,7 +79,7 @@ final class Nucleo {
             }
             @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
                 if (v != web) return true;
-                tira(); v.destroy(); boolean estava = naSala; saiu(); cria(); abre(null);
+                tira(); micro.fecha(); v.destroy(); boolean estava = naSala; saiu(); cria(); abre(null);
                 if (tela != null) tela.recreate();
                 if (estava) Toast.makeText(app, "A sala fechou por falta de memória. Entre de novo.", Toast.LENGTH_LONG).show();
                 return true;
@@ -195,6 +196,9 @@ final class Nucleo {
             if (Build.VERSION.SDK_INT < 29) return -1;
             try { for (android.media.AudioRecordingConfiguration c : ((android.media.AudioManager) app.getSystemService(Context.AUDIO_SERVICE)).getActiveRecordingConfigurations()) if (c.isClientSilenced()) return 1; return 0; } catch (Exception e) { return -1; }
         }
+        @JavascriptInterface public String mics() { return micro.lista(); }
+        @JavascriptInterface public boolean abreMic(String t, boolean eco) { return micro.abre(t, eco); }
+        @JavascriptInterface public void fechaMic() { micro.fecha(); }
         @JavascriptInterface public boolean podeGravar() { return Build.VERSION.SDK_INT >= 29; }
         @JavascriptInterface public boolean gravando() { return grava != null; }
         @JavascriptInterface public void gravar(String cfg) { h.post(() -> { if (tela != null && !comVideo && Build.VERSION.SDK_INT >= 29) tela.pedeGravacao(cfg); }); }

@@ -8,23 +8,11 @@ voz='navigator.mediaDevices.getUserMedia=async()=>{const a=window.__a=new AudioC
 info='({f:document.body.dataset.f,g:document.body.className,msg:document.querySelector("#msg").textContent,boca:dbg.boca?.v.open})'
 cinfo='({W:innerWidth,H:innerHeight,dpr:devicePixelRatio,fps:dbg.fps,pr:dbg.pr,vis:document.visibilityState})'
 puxa(){ x=$(adb shell "ls -t /sdcard/Movies/VTuber\ Mobile/ | head -1" | tr -d '\r'); echo "  ARQ $x"; adb pull "/sdcard/Movies/VTuber Mobile/$x" fotos/$1.mp4 | tail -1; ls -la fotos/$1.mp4; }
-h "1: giro, cenas e painel"; pg "$voz"; pg '[...document.querySelectorAll(".bon")].find(b=>b.dataset.k=="bruma").click();document.querySelector("main .abrest").click();1'; sleep 6; pg 'document.querySelector("#ctxt").click();document.querySelector("#its").value="GAMEPLAY";document.querySelector("#its").oninput({target:{value:"GAMEPLAY"}});document.querySelector("#ipronto").click();document.querySelector("#grava").click();1'; sleep 5; adb shell am start -W -n t.l/.B >/dev/null; sleep 10; pg "$info"; pg "$cinfo" cena
-cat > jan.py <<'P'
-import subprocess,re,sys
-d=subprocess.run(['adb','shell','dumpsys','window','windows'],capture_output=True,text=True).stdout
-L=[]
-for w in d.split('Window #')[1:]:
-    if 'com.ikaro.vtubermobile}' in w.split('\n')[0] and 'ty=APPLICATION_OVERLAY' in w:
-        m=re.search(r'\bframe=\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]',w)
-        if m: a=list(map(int,m.groups()));L.append((a[2]-a[0],a[3]-a[1],a))
-print('  ARQ janelas',[x[2] for x in L],file=sys.stderr)
-q=sys.argv[1]; S=[x for x in L if (15<x[0]<70 if q=='borda' else x[0]>150)]
-if not S: print('  ARQ sem janela',q,file=sys.stderr);sys.exit()
-a=S[0][2];fx,fy=(.5,.5) if q=='borda' else (float(sys.argv[2]),float(sys.argv[3]))
-subprocess.run(['adb','shell','input','tap',str(int(a[0]+(a[2]-a[0])*fx)),str(int(a[1]+(a[3]-a[1])*fy))])
-P
-toca(){ python3 jan.py "$@" 2>&1; }
-sleep 4; f 2-invisivel; toca borda; sleep 4; f 3-painel; toca painel .5 .61; sleep 5; f 4-cena2
-adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 8; toca borda; sleep 4; f 5-deitado; toca painel .85 .1; sleep 5; f 6-fechou; adb shell settings put system user_rotation 0; sleep 7; toca borda; sleep 4; f 7-parar; toca painel .5 .757
-for i in 1 2 3 4 5 6 7 8; do sleep 3; adb shell dumpsys activity services $P | grep -q GravaService || break; done; echo "  ARQ parou em ate $((i*3))s"; sleep 1; f 8-fim; puxa a; cp fotos/a.mp4 fotos/b.mp4
-h fim; adb logcat -d | grep -E "FATAL|E AndroidRuntime|GRAVA|CONSOLE" | tail -30
+est='(async()=>{const c=dbg.boca?.cru,b=new Float32Array(1024);let m=0,z=0;for(let i=0;i<30&&c;i++){c.getFloatTimeDomainData(b);const p=Math.max(...b.map(Math.abs));m=Math.max(m,p);z+=p==0;await new Promise(r=>setTimeout(r,50))}return{tem:!!c,pico:m,zeros:z,ruido:dbg.ruido,semMic:!!dbg.semMic,mia:document.querySelector("#mia").textContent,err:document.querySelector("section[data-f=mic] .err").textContent,lista:Nativo.mics()}})()'
+mic(){ adb shell dumpsys audio | grep -E "session:.*pack:(t.l|$P)" | sed -E 's/.*client=([A-Z_]+).*pack:([a-z.]+).*silenced:([a-z]+).*/  ARQ mic \2 \1 silenciado=\3/' | sort -u; }
+h "1: automatico"; pg 'document.querySelector("main .abmic").click();1'; sleep 5; pg "$est"; mic; f 1-auto
+h "2: celular"; pg '[...document.querySelectorAll("#mics button")][1].click();1'; sleep 5; pg "$est"; mic; f 2-cel
+h "3: fecha"; pg 'document.querySelector("#micf").click();1'; sleep 3; mic; echo "  ARQ fechado"
+h "4: grava com o mic do celular"; pg 'document.querySelector("main .abrest").click();document.querySelector("#grava").click();1'; sleep 8; adb shell am start -W -n t.l/.B >/dev/null; sleep 10; pg "$est"; mic; pg 'Nativo.parar();1'; sleep 12; puxa a; cp fotos/a.mp4 fotos/b.mp4
+h "5: volta pro automatico"; adb shell am start -n $P/.MainActivity; sleep 4; pg 'document.querySelector("main .abmic").click();[...document.querySelectorAll("#mics button")][0].click();1'; sleep 5; pg "$est"; mic
+h fim; adb logcat -d | grep -E "FATAL|E AndroidRuntime|GRAVA|MICRO|CONSOLE" | tail -30
