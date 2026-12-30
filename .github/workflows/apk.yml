@@ -37,4 +37,7 @@ jobs:
           unzip -l vtuber-mobile.apk | grep www/index.html
       - name: Publicar
         env: { GH_TOKEN: '${{ github.token }}', B64: '${{ secrets.CHAVE_B64 }}' }
-        run: gh release create "v1.$GITHUB_RUN_NUMBER" vtuber-mobile.apk --title "VTuber Mobile 1.$GITHUB_RUN_NUMBER" --notes "Baixe o vtuber-mobile.apk e abra no Android 8 ou mais novo.$([ -n "$B64" ] || echo " Esta versão usa uma chave provisória: desinstale a anterior antes.")"
+        run: |
+          NOTA="Baixe o vtuber-mobile.apk e abra no Android 8 ou mais novo."
+          [ -n "$B64" ] || NOTA="$NOTA Se já tiver uma versão instalada, desinstale antes."
+          gh release create "v1.$GITHUB_RUN_NUMBER" vtuber-mobile.apk --title "VTuber Mobile 1.$GITHUB_RUN_NUMBER" --notes "$NOTA"
