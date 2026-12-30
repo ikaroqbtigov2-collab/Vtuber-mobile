@@ -18,7 +18,7 @@ jobs:
           pip install -q grpcio grpcio-tools
           npm i --no-save playwright ws >/dev/null 2>&1; touch prism.txt
       - uses: reactivecircus/android-emulator-runner@v2
-        with: { api-level: 34, target: google_apis, arch: x86_64, profile: pixel_6, disable-animations: true, emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -grpc 8554, script: bash .github/teste.sh }
+        with: { api-level: 35, target: google_apis, arch: x86_64, profile: pixel_6, disable-animations: true, emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -grpc 8554, script: bash .github/teste.sh }
       - if: always()
         run: |
           echo ======PRISM; tail -45 prism.txt

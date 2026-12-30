@@ -336,7 +336,7 @@ final class Gravador {
                     try { if (palco != null) { palco.web.destroy(); palco.dismiss(); palco = null; } } catch (Exception ignored) { }
                     if (telaVd != null) telaVd.release(); if (telaS != null) telaS.release(); if (palcoVd != null) palcoVd.release(); if (entrada != null) entrada.release();
                     mp.unregisterCallback(cb); try { mp.stop(); } catch (Exception ignored) { }
-                    serv.fim(ok ? arq : null, msg != null ? msg : !ok ? "O vídeo não foi salvo" + (falha != null ? ": " + falha : "") + "." : falha != null ? "A gravação parou antes, mas o vídeo foi salvo na galeria." : "Vídeo salvo na galeria." + (Build.VERSION.SDK_INT >= 34 && temTela && !soApp ? " Pra ver a bolinha enquanto grava, escolha gravar um app só." : "") + (aviso != null ? " " + aviso : ""));
+                    serv.fim(ok ? arq : null, msg != null ? msg : !ok ? "O vídeo não foi salvo" + (falha != null ? ": " + falha : "") + "." : falha != null ? "A gravação parou antes, mas o vídeo foi salvo na galeria." : "Vídeo salvo na galeria." + (Build.VERSION.SDK_INT >= 34 && temTela && !soApp ? " Pra ver a bolinha, grave um app só." : "") + (aviso != null ? " " + aviso : ""));
                 });
             }, "grava-fim").start();
         });
