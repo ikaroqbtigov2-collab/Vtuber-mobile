@@ -88,10 +88,24 @@ final class Bolinha {
         fecha(); pb.x = x; pb.y = y; gx = x; gy = y; try { n.wm.updateViewLayout(bola, pb); } catch (Exception ignored) { }
     }
 
+    static final int[] PROVA = {0xFFFF00C8, 0xFF00E05A, 0xFF00B4FF, 0xFFFFE000};
+    /** Mostra as quatro cores do teste e diz onde a bolinha está na tela; nulo se ela não está aparecendo. */
+    int[] prova(boolean on) {
+        if (bola == null || !bola.isAttachedToWindow() || bola.getWidth() == 0) return null;
+        if (!on) { atualiza(); return null; }
+        fecha();
+        bola.setForeground(new android.graphics.drawable.Drawable() {
+            private final Paint p = new Paint();
+            @Override public void draw(Canvas k) { float w = getBounds().width() / 2f, h = getBounds().height() / 2f; for (int i = 0; i < 4; i++) { p.setColor(PROVA[i]); k.drawRect(i % 2 * w, i / 2 * h, i % 2 * w + w, i / 2 * h + h, p); } }
+            @Override public void setAlpha(int a) { } @Override public void setColorFilter(android.graphics.ColorFilter f) { } @Override public int getOpacity() { return PixelFormat.OPAQUE; }
+        });
+        int[] o = new int[2]; bola.getLocationOnScreen(o); return new int[]{o[0], o[1], bola.getWidth(), bola.getHeight()};
+    }
+
     void some() { fecha(); if (bola != null) { try { n.wm.removeViewImmediate(bola); } catch (Exception ignored) { } bola = null; } }
 
     /** Gravando: a bolinha não aparece no vídeo, mas a borda onde ela estava continua abrindo o painel. */
-    private boolean oculta() { Gravador g = n.grava; return g != null && g.valendo(); }
+    private boolean oculta() { Gravador g = n.grava; return g != null && g.valendo() && !g.soApp; }
     private void faz(String js) { n.js(js); if (oculta() && painel != null) painel.postDelayed(this::fecha, 120); }
 
     void fecha() { if (painel != null) { if (n.grava != null) n.grava.congela(false); try { n.wm.removeViewImmediate(painel); } catch (Exception ignored) { } painel = null; mudo = danca = null; caras.clear(); } }

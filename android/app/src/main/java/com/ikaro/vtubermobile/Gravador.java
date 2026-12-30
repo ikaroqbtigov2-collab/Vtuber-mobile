@@ -6,11 +6,14 @@ import android.app.Presentation;
 import android.content.ContentValues;
 import android.content.Context;
 import android.graphics.Color;
+import android.graphics.PixelFormat;
 import android.graphics.Point;
 import android.graphics.SurfaceTexture;
 import android.hardware.display.DisplayManager;
 import android.hardware.display.VirtualDisplay;
 import android.media.AudioAttributes;
+import android.media.Image;
+import android.media.ImageReader;
 import android.media.AudioFormat;
 import android.media.AudioPlaybackCaptureConfiguration;
 import android.media.AudioRecord;
@@ -20,6 +23,7 @@ import android.media.MediaFormat;
 import android.media.MediaMuxer;
 import android.media.projection.MediaProjection;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
@@ -105,12 +109,14 @@ final class Gravador {
         serv.getSystemService(DisplayManager.class).registerDisplayListener(giro, h);
         on = true; inicio = System.nanoTime();
         tv = fio("video", () -> escoa(video, true)); if (som) abreJogo();
+        h.postDelayed(this::prova, 1600);
         h.postDelayed(this::vale, 9000); // se a cena demorar demais, grava assim mesmo
     }
 
     /** A cena abriu: daqui pra frente vai pro arquivo. O que passou antes é jogado fora. */
     private void vale() {
         if (valendo || parando) return;
+        if (provando) { h.postDelayed(this::vale, 200); return; }
         Bundle b = new Bundle(); b.putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0); try { video.setParameters(b); } catch (Exception ignored) { }
         inicio = System.nanoTime(); valendo = true; if (audio != null) ta = fio("mistura", this::mistura);
         n.bolinha.atualiza();
@@ -118,8 +124,51 @@ final class Gravador {
     boolean valendo() { return valendo && !parando; }
 
     private final Runnable descongela = () -> { if (telaVd != null && !parando) telaVd.setSurface(telaS); };
+    private boolean gelado;
     /** Segura a última imagem do celular no vídeo enquanto o painel está aberto. O boneco e o som continuam. */
-    void congela(boolean sim) { h.removeCallbacks(descongela); if (!sim) h.postDelayed(descongela, 300); else if (telaVd != null) telaVd.setSurface(null); }
+    void congela(boolean sim) { h.removeCallbacks(descongela); if (sim && telaVd != null) { gelado = true; telaVd.setSurface(null); } else if (!sim && gelado) { gelado = false; h.postDelayed(descongela, 300); } }
+
+    /* ---------- a bolinha sai no vídeo? ---------- */
+    /** Verdadeiro quando a pessoa escolheu gravar um app só: aí a bolinha fica na tela dela e não entra no vídeo. */
+    volatile boolean soApp; private boolean provando; private int semMarca;
+    /** O Android não conta qual modo foi escolhido. Antes de valer, a bolinha mostra quatro cores e a gente olha se elas aparecem na captura. */
+    private void prova() {
+        if (parando || valendo || telaVd == null || Build.VERSION.SDK_INT < 34 || !temTela) { provando = false; return; }
+        final int[] q = n.bolinha.prova(true);
+        if (q == null) { if (System.nanoTime() - criado < 7_500_000_000L) h.postDelayed(this::prova, 300); return; }
+        provando = true;
+        final ImageReader ir = ImageReader.newInstance(M, M, PixelFormat.RGBA_8888, 3);
+        h.postDelayed(() -> {
+            if (parando || telaVd == null) { ir.close(); return; }
+            telaVd.setSurface(ir.getSurface());
+            h.postDelayed(() -> {
+                int r = 0; try { r = olha(ir, q); } catch (Exception e) { Log.w("GRAVA", "prova", e); }
+                Log.i("GRAVA", "bolinha na captura: " + (r > 0 ? "sim" : r < 0 ? "não" : "não deu pra ver"));
+                if (telaVd != null && !parando) telaVd.setSurface(telaS); ir.close();
+                semMarca = r < 0 ? semMarca + 1 : 0;
+                if (r < 0 && semMarca < 2) { h.postDelayed(this::prova, 100); return; }
+                soApp = semMarca >= 2; provando = false; n.bolinha.prova(false);
+            }, 600);
+        }, 200);
+    }
+    /** 1: as cores estão lá; -1: não estão; 0: a captura veio vazia. */
+    private int olha(ImageReader ir, int[] q) {
+        try (Image im = ir.acquireLatestImage()) {
+            if (im == null) return 0;
+            ByteBuffer b = im.getPlanes()[0].getBuffer(); int ps = im.getPlanes()[0].getPixelStride(), rs = im.getPlanes()[0].getRowStride(), certas = 0, claro = 0;
+            Point t = telaReal(); float k = (float) M / Math.max(t.x, t.y), ox = (M - t.x * k) / 2, oy = (M - t.y * k) / 2;
+            for (int c = 0; c < 4; c++) {
+                int x = Math.round(ox + (q[0] + q[2] * (c % 2 == 0 ? .25f : .75f)) * k), y = Math.round(oy + (q[1] + q[3] * (c < 2 ? .25f : .75f)) * k), boa = 0;
+                for (int dy = -2; dy <= 2; dy += 2) for (int dx = -2; dx <= 2; dx += 2) {
+                    int a = Math.max(0, Math.min(M - 1, y + dy)) * rs + Math.max(0, Math.min(M - 1, x + dx)) * ps, cor = Bolinha.PROVA[c];
+                    if (Math.abs((b.get(a) & 255) - Color.red(cor)) + Math.abs((b.get(a + 1) & 255) - Color.green(cor)) + Math.abs((b.get(a + 2) & 255) - Color.blue(cor)) < 150) boa++;
+                }
+                if (boa >= 5) certas++;
+            }
+            for (int y = 8; y < M; y += M / 40) for (int x = 8; x < M; x += M / 40) { int a = y * rs + x * ps; if ((b.get(a) & 255) + (b.get(a + 1) & 255) + (b.get(a + 2) & 255) > 40) claro++; }
+            return certas > 0 ? 1 : claro < 12 ? 0 : -1;
+        }
+    }
 
     private Thread fio(String nome, Runnable r) {
         Thread t = new Thread(() -> { try { r.run(); } catch (Throwable e) { Log.e("GRAVA", nome, e); if (on) { falha = e.getMessage(); h.post(() -> para(null)); } } }, "grava-" + nome);
@@ -287,7 +336,7 @@ final class Gravador {
                     try { if (palco != null) { palco.web.destroy(); palco.dismiss(); palco = null; } } catch (Exception ignored) { }
                     if (telaVd != null) telaVd.release(); if (telaS != null) telaS.release(); if (palcoVd != null) palcoVd.release(); if (entrada != null) entrada.release();
                     mp.unregisterCallback(cb); try { mp.stop(); } catch (Exception ignored) { }
-                    serv.fim(ok ? arq : null, msg != null ? msg : !ok ? "O vídeo não foi salvo" + (falha != null ? ": " + falha : "") + "." : falha != null ? "A gravação parou antes, mas o vídeo foi salvo na galeria." : "Vídeo salvo na galeria." + (aviso != null ? " " + aviso : ""));
+                    serv.fim(ok ? arq : null, msg != null ? msg : !ok ? "O vídeo não foi salvo" + (falha != null ? ": " + falha : "") + "." : falha != null ? "A gravação parou antes, mas o vídeo foi salvo na galeria." : "Vídeo salvo na galeria." + (Build.VERSION.SDK_INT >= 34 && temTela && !soApp ? " Pra ver a bolinha enquanto grava, escolha gravar um app só." : "") + (aviso != null ? " " + aviso : ""));
                 });
             }, "grava-fim").start();
         });

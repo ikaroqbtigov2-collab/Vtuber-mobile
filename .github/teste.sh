@@ -1,18 +1,46 @@
 mkdir -p fotos; P=com.ikaro.vtubermobile
 f(){ adb exec-out screencap -p > fotos/$1.png; }; h(){ echo "== $(date -u +%H:%M:%S) $1"; }
 pg(){ adb forward tcp:9333 localabstract:webview_devtools_remote_$(adb shell pidof $P) >/dev/null; node .github/cdp.cjs "$1" $2; }
-adb install -g app.apk; adb install -g ladrao.apk; adb shell appops set $P SYSTEM_ALERT_WINDOW allow; adb shell appops set $P PROJECT_MEDIA allow; adb shell settings put global hide_error_dialogs 1; adb logcat -G 8M; adb logcat -c; adb shell wm size 360x800; adb shell wm density 140; sleep 10
+adb install -g app.apk; adb install -g ladrao.apk; adb shell appops set $P SYSTEM_ALERT_WINDOW allow; adb shell settings put global hide_error_dialogs 1; adb logcat -G 8M; adb logcat -c; adb shell wm size 360x800; adb shell wm density 140; sleep 10
 U=https://ikaroqbtigov2-collab.github.io/Vtuber-mobile/
 adb shell am start -W -n $P/.MainActivity; sleep 45; pg 'localStorage.vtNome="Ikaro";location.reload();1'; sleep 15
 voz='navigator.mediaDevices.getUserMedia=async()=>{const a=window.__a=new AudioContext(),o=a.createOscillator(),g=a.createGain(),l=a.createOscillator(),lg=a.createGain(),d=a.createMediaStreamDestination();window.__g=[o,g,l,lg,d];await a.resume();o.type="sawtooth";o.frequency.value=300;l.type="square";l.frequency.value=1;g.gain.value=.15;lg.gain.value=.15;l.connect(lg).connect(g.gain);o.connect(g).connect(d);o.start();l.start();return d.stream};1'
 info='({f:document.body.dataset.f,g:document.body.className,msg:document.querySelector("#msg").textContent,boca:dbg.boca?.v.open})'
 cinfo='({W:innerWidth,H:innerHeight,dpr:devicePixelRatio,fps:dbg.fps,pr:dbg.pr,vis:document.visibilityState})'
 puxa(){ x=$(adb shell "ls -t /sdcard/Movies/VTuber\ Mobile/ | head -1" | tr -d '\r'); echo "  ARQ $x"; adb pull "/sdcard/Movies/VTuber Mobile/$x" fotos/$1.mp4 | tail -1; ls -la fotos/$1.mp4; }
-est='(async()=>{const c=dbg.boca?.cru,b=new Float32Array(1024);let m=0,z=0;for(let i=0;i<30&&c;i++){c.getFloatTimeDomainData(b);const p=Math.max(...b.map(Math.abs));m=Math.max(m,p);z+=p==0;await new Promise(r=>setTimeout(r,50))}return{tem:!!c,pico:m,zeros:z,ruido:dbg.ruido,semMic:!!dbg.semMic,mia:document.querySelector("#mia").textContent,err:document.querySelector("section[data-f=mic] .err").textContent,lista:Nativo.mics()}})()'
-mic(){ adb shell dumpsys audio | grep -E "session:.*pack:(t.l|$P)" | sed -E 's/.*client=([A-Z_]+).*pack:([a-z.]+).*silenced:([a-z]+).*/  ARQ mic \2 \1 silenciado=\3/' | sort -u; }
-h "1: automatico"; pg 'document.querySelector("main .abmic").click();1'; sleep 5; pg "$est"; mic; f 1-auto
-h "2: celular"; pg '[...document.querySelectorAll("#mics button")][1].click();1'; sleep 5; pg "$est"; mic; f 2-cel
-h "3: fecha"; pg 'document.querySelector("#micf").click();1'; sleep 3; mic; echo "  ARQ fechado"
-h "4: grava com o mic do celular"; pg 'document.querySelector("main .abrest").click();document.querySelector("#grava").click();1'; sleep 8; adb shell am start -W -n t.l/.B >/dev/null; sleep 10; pg "$est"; mic; pg 'Nativo.parar();1'; sleep 12; puxa a; cp fotos/a.mp4 fotos/b.mp4
-h "5: volta pro automatico"; adb shell am start -n $P/.MainActivity; sleep 4; pg 'document.querySelector("main .abmic").click();[...document.querySelectorAll("#mics button")][0].click();1'; sleep 5; pg "$est"; mic
-h fim; adb logcat -d | grep -E "FATAL|E AndroidRuntime|GRAVA|MICRO|CONSOLE" | tail -30
+cat > ui.py <<'P'
+import subprocess,re,sys,time
+def dump():
+    subprocess.run('adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml u.xml >/dev/null 2>&1',shell=True)
+    try: x=open('u.xml').read()
+    except Exception: return []
+    return [(a.group(1) or '',a.group(2) or '',tuple(map(int,a.groups()[2:]))) for a in re.finditer(r'<node [^>]*?text="([^"]*)"[^>]*?content-desc="([^"]*)"[^>]*?bounds="\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]"',x)]
+for _ in range(5):
+    L=dump()
+    for q in sys.argv[1:]:
+        for t,d,b in L:
+            if q.lower() in (t.lower(),d.lower()):
+                x,y=(b[0]+b[2])//2,(b[1]+b[3])//2;print('  ARQ toca',q,x,y);subprocess.run(['adb','shell','input','tap',str(x),str(y)]);sys.exit()
+    time.sleep(1)
+print('  ARQ nao achei',sys.argv[1:],[t or d for t,d,_ in L if t or d][:25])
+P
+cat > jan.py <<'P'
+import subprocess,re,sys
+d=subprocess.run(['adb','shell','dumpsys','window','windows'],capture_output=True,text=True).stdout
+L=[]
+for w in d.split('Window #')[1:]:
+    if 'com.ikaro.vtubermobile}' in w.split('\n')[0] and 'ty=APPLICATION_OVERLAY' in w:
+        m=re.search(r'\bframe=\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]',w)
+        if m: a=list(map(int,m.groups()));L.append((a[2]-a[0],a[3]-a[1],a))
+print('  ARQ janelas',[x[2] for x in L])
+q=sys.argv[1]; S=[x for x in L if (15<x[0]<70 if q=='borda' else x[0]>150)]
+if not S: print('  ARQ sem janela',q);sys.exit()
+a=S[0][2];fx,fy=(.5,.5) if q=='borda' else (float(sys.argv[2]),float(sys.argv[3]))
+subprocess.run(['adb','shell','input','tap',str(int(a[0]+(a[2]-a[0])*fx)),str(int(a[1]+(a[3]-a[1])*fy))])
+P
+espera(){ for i in 1 2 3 4 5 6 7 8; do sleep 3; adb shell dumpsys activity services $P | grep -q GravaService || break; done; echo "  ARQ parou em ate $((i*3))s"; }
+adb shell am start -n t.l/.B >/dev/null; sleep 4; adb shell am start -n $P/.MainActivity >/dev/null; sleep 5
+h "1: um app so"; pg "$voz"; pg '[...document.querySelectorAll(".bon")].find(b=>b.dataset.k=="bruma").click();document.querySelector("main .abrest").click();1'; sleep 6; f 1-editor; pg 'document.querySelector("#grava").click();1'; sleep 4; f 1-dica; python3 ui.py Entendi; sleep 4; f 1-consent; python3 ui.py Next Start "Start now" Continue; sleep 5; f 2-escolhe; python3 ui.py Jogo; sleep 12; f 3-gravando; python3 jan.py borda; sleep 4; f 4-painel; python3 jan.py painel .5 .61; sleep 5; f 5-cena2; pg "$info"
+python3 jan.py borda; sleep 3; python3 jan.py painel .5 .757; espera; f 6-fim; puxa a
+h "2: tela inteira"; adb shell am start -n $P/.MainActivity >/dev/null; sleep 5; pg 'sala.cena(0);document.querySelector("main .abrest").click();1'; sleep 5; pg 'document.querySelector("#grava").click();1'; sleep 4; python3 ui.py Entendi; sleep 4; python3 ui.py "A single app" "Single app"; sleep 3; python3 ui.py "Entire screen"; sleep 3; f 7-inteira; python3 ui.py Start "Start now" Next; sleep 2; adb shell am start -n t.l/.B >/dev/null; sleep 12; f 8-gravando; python3 jan.py borda; sleep 4; python3 jan.py painel .5 .757; espera; f 9-fim; puxa b
+h fim; adb logcat -d | grep -E "FATAL|E AndroidRuntime|GRAVA|MICRO|CONSOLE" | tail -40
