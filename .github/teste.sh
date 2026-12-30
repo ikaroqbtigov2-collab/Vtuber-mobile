@@ -15,8 +15,10 @@ def dump():
     try: x=open('u.xml').read()
     except Exception: return []
     return [(a.group(1) or '',a.group(2) or '',tuple(map(int,a.groups()[2:]))) for a in re.finditer(r'<node [^>]*?text="([^"]*)"[^>]*?content-desc="([^"]*)"[^>]*?bounds="\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]"',x)]
-for _ in range(5):
+for _ in range(8):
     L=dump()
+    w=[b for t,d,b in L if t=='Wait']
+    if w: subprocess.run(['adb','shell','input','tap',str((w[0][0]+w[0][2])//2),str((w[0][1]+w[0][3])//2)]);print('  ARQ fechou aviso');time.sleep(3);L=dump()
     for q in sys.argv[1:]:
         for t,d,b in L:
             if q.lower() in (t.lower(),d.lower()):
@@ -38,6 +40,7 @@ if not S: print('  ARQ sem janela',q);sys.exit()
 a=S[0][2];fx,fy=(.5,.5) if q=='borda' else (float(sys.argv[2]),float(sys.argv[3]))
 subprocess.run(['adb','shell','input','tap',str(int(a[0]+(a[2]-a[0])*fx)),str(int(a[1]+(a[3]-a[1])*fy))])
 P
+adb shell am force-stop com.google.android.apps.nexuslauncher; sleep 20; python3 ui.py zzz | cut -c1-60
 espera(){ for i in 1 2 3 4 5 6 7 8; do sleep 3; adb shell dumpsys activity services $P | grep -q GravaService || break; done; echo "  ARQ parou em ate $((i*3))s"; }
 adb shell am start -n t.l/.B >/dev/null; sleep 4; adb shell am start -n $P/.MainActivity >/dev/null; sleep 5
 h "1: um app so"; pg "$voz"; pg '[...document.querySelectorAll(".bon")].find(b=>b.dataset.k=="bruma").click();document.querySelector("main .abrest").click();1'; sleep 6; f 1-editor; pg 'document.querySelector("#grava").click();1'; sleep 4; f 1-dica; python3 ui.py Entendi; sleep 4; f 1-consent; python3 ui.py Next Start "Start now" Continue "Share one app"; sleep 6; f 2-escolhe; python3 ui.py Jogo; sleep 12; f 3-gravando; python3 jan.py borda; sleep 4; f 4-painel; python3 jan.py painel .5 .61; sleep 5; f 5-cena2; pg "$info"
