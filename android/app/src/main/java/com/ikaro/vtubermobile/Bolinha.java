@@ -62,6 +62,7 @@ final class Bolinha {
                 switch (e.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN: x0 = e.getRawX(); y0 = e.getRawY(); px = pb.x; py = pb.y; mexeu = false; return true;
                     case MotionEvent.ACTION_MOVE:
+                        if (oculta()) return true;
                         float dx = e.getRawX() - x0, dy = e.getRawY() - y0;
                         if (!mexeu && Math.hypot(dx, dy) < folga) return true;
                         mexeu = true; fecha(); Point s = tela();
@@ -73,13 +74,17 @@ final class Bolinha {
                 }
             }
         });
-        bola.setOnClickListener(v -> { if (painel == null) abre(); else fecha(); });
+        bola.setOnClickListener(v -> { if (painel != null) fecha(); else if (oculta()) { n.grava.congela(true); v.postDelayed(() -> { if (bola != null && painel == null) abre(); }, 90); } else abre(); });
         n.wm.addView(bola, pb); atualiza();
     }
 
     void some() { fecha(); if (bola != null) { try { n.wm.removeViewImmediate(bola); } catch (Exception ignored) { } bola = null; } }
 
-    void fecha() { if (painel != null) { try { n.wm.removeViewImmediate(painel); } catch (Exception ignored) { } painel = null; mudo = danca = null; caras.clear(); } }
+    /** Gravando: a bolinha não aparece no vídeo, mas a borda onde ela estava continua abrindo o painel. */
+    private boolean oculta() { Gravador g = n.grava; return g != null && g.valendo(); }
+    private void faz(String js) { n.js(js); if (oculta() && painel != null) painel.postDelayed(this::fecha, 120); }
+
+    void fecha() { if (painel != null) { if (n.grava != null) n.grava.congela(false); try { n.wm.removeViewImmediate(painel); } catch (Exception ignored) { } painel = null; mudo = danca = null; caras.clear(); } }
 
     private TextView botao(String t, View.OnClickListener f) {
         TextView b = new TextView(c); b.setText(t); b.setTextColor(TINTA); b.setTextSize(14); b.setTypeface(Typeface.DEFAULT_BOLD); b.setGravity(Gravity.CENTER); b.setBackground(caixa(Color.WHITE, 11)); b.setOnClickListener(f); return b;
@@ -92,15 +97,15 @@ final class Bolinha {
         painel = new LinearLayout(c); painel.setOrientation(LinearLayout.VERTICAL); painel.setPadding(dp(9), dp(9), dp(9), dp(9)); painel.setBackground(caixa(Color.WHITE, 18));
         for (int r = 0; r < 2; r++) {
             LinearLayout l = new LinearLayout(c);
-            for (int k = r * 4; k < r * 4 + 4; k++) { final String id = EXP[k][0]; Carinha x = new Carinha(c, id); x.setContentDescription(EXP[k][1]); x.setOnClickListener(v -> { n.exp = id; atualiza(); n.js("sala.exp('" + id + "')"); });
+            for (int k = r * 4; k < r * 4 + 4; k++) { final String id = EXP[k][0]; Carinha x = new Carinha(c, id); x.setContentDescription(EXP[k][1]); x.setOnClickListener(v -> { n.exp = id; atualiza(); faz("sala.exp('" + id + "')"); });
                 LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(58), 1); p.setMargins(dp(3), dp(3), dp(3), dp(3)); l.addView(x, p); caras.add(x); }
             painel.addView(l);
         }
-        danca = botao("Dançar", v -> n.js("sala.dancar()")); mudo = botao("Mutar", v -> n.js("sala.mutar()"));
-        painel.addView(linha(botao("Acenar", v -> n.js("sala.acenar()")), danca, mudo));
+        danca = botao("Dançar", v -> faz("sala.dancar()")); mudo = botao("Mutar", v -> faz("sala.mutar()"));
+        painel.addView(linha(botao("Acenar", v -> faz("sala.acenar()")), danca, mudo));
         boolean g = n.comVideo;
         if (g) {
-            painel.addView(linha(botao("Cena 1", v -> n.js("sala.cena(0)")), botao("Cena 2", v -> n.js("sala.cena(1)")), botao("Cena 3", v -> n.js("sala.cena(2)"))));
+            painel.addView(linha(botao("Cena 1", v -> faz("sala.cena(0)")), botao("Cena 2", v -> faz("sala.cena(1)")), botao("Cena 3", v -> faz("sala.cena(2)"))));
             TextView p = botao("Parar gravação", v -> { fecha(); n.paraGravar(); }); p.setBackground(caixa(0xFFD93025, 11)); p.setTextColor(Color.WHITE); painel.addView(linha(p));
         }
         if (g && !n.naSala) painel.addView(linha(botao("Abrir o app", v -> { fecha(); n.abreApp(); }))); else
@@ -118,6 +123,11 @@ final class Bolinha {
         for (Carinha x : caras) x.liga(x.id.equals(n.exp));
         if (mudo != null) { mudo.setText(n.semMic ? "Sem mic" : n.mudo ? "Mudo" : "Mutar"); mudo.setBackground(caixa(n.semMic ? 0xFFFF9D5C : n.mudo ? AMARELO : Color.WHITE, 11)); }
         if (danca != null) danca.setBackground(caixa(n.danca ? AMARELO : Color.WHITE, 11));
+        if (bola != null) {
+            boolean o = oculta(); int w = dp(o ? 28 : 58); bola.getChildAt(0).setVisibility(o ? View.INVISIBLE : View.VISIBLE);
+            if (pb.width != w) { boolean dir = pb.x + pb.width / 2 > tela().x / 2; pb.width = w; pb.x = dir ? tela().x - w : 0; try { n.wm.updateViewLayout(bola, pb); } catch (Exception ignored) { } }
+            if (o) { bola.setForeground(null); return; }
+        }
         if (bola != null) { GradientDrawable g = new GradientDrawable(); g.setShape(GradientDrawable.OVAL); g.setStroke(dp(3), n.comVideo ? 0xFFFF2D20 : n.semMic ? 0xFFFF7A1A : n.mudo ? 0xFFD93025 : TINTA); bola.setForeground(g); }
     }
 

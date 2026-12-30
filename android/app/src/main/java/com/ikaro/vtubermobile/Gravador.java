@@ -38,6 +38,7 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import java.nio.ByteBuffer;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -53,7 +54,7 @@ import org.json.JSONObject;
 final class Gravador {
     private static final int HZ = 48000, BLOCO = 960;
     private final Nucleo n; private final GravaService serv; private final MediaProjection mp; private final Handler h;
-    private final int W, H; private final boolean voz, som;
+    private final int W, H; private final boolean voz, som, temTela; private final long criado = System.nanoTime();
     /** A captura é um quadrado fixo de lado M; a imagem do celular fica no meio dele, em cw x ch. Assim girar não refaz nada. */
     private int M; private float cw, ch; private boolean tamanhoVeio;
     private MediaCodec video, audio; private Surface entrada; private VirtualDisplay palcoVd, telaVd; private Palco palco;
@@ -63,7 +64,7 @@ final class Gravador {
     private volatile String falha; private String aviso;
 
     Gravador(Nucleo n, GravaService s, MediaProjection mp, JSONObject c) {
-        this.n = n; serv = s; this.mp = mp; h = n.h; W = par(c.optInt("w", 720)); H = par(c.optInt("h", 1280)); voz = c.optBoolean("voz", true); som = c.optBoolean("som", true);
+        this.n = n; serv = s; this.mp = mp; h = n.h; W = par(c.optInt("w", 720)); H = par(c.optInt("h", 1280)); voz = c.optBoolean("voz", true); som = c.optBoolean("som", true); temTela = c.optBoolean("tela", true);
     }
     private static int par(int v) { return Math.max(2, v / 2 * 2); }
 
@@ -113,6 +114,17 @@ final class Gravador {
         if (valendo || parando) return;
         Bundle b = new Bundle(); b.putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0); try { video.setParameters(b); } catch (Exception ignored) { }
         inicio = System.nanoTime(); valendo = true; if (audio != null) ta = fio("mistura", this::mistura);
+        n.bolinha.atualiza();
+    }
+    boolean valendo() { return valendo && !parando; }
+
+    private final Runnable descongela = () -> { if (palco != null) { palco.foto.setVisibility(android.view.View.GONE); palco.foto.setImageDrawable(null); } };
+    /** Segura a última imagem do celular no vídeo enquanto o painel está aberto. O boneco e o som continuam. */
+    void congela(boolean sim) {
+        h.removeCallbacks(descongela);
+        if (!sim) { h.postDelayed(descongela, 300); return; }
+        if (palco == null || palco.foto.getVisibility() == android.view.View.VISIBLE) return;
+        try { android.graphics.Bitmap b = palco.tela.getBitmap(M, M); if (b != null) { palco.foto.setImageBitmap(b); palco.foto.setVisibility(android.view.View.VISIBLE); } } catch (Throwable e) { Log.e("GRAVA", "foto", e); }
     }
 
     private Thread fio(String nome, Runnable r) {
@@ -129,7 +141,7 @@ final class Gravador {
     }
 
     private final class Palco extends Presentation {
-        TextureView tela; WebView web; private float[] r = {0, 0, 0, 0};
+        TextureView tela; ImageView foto; WebView web; private float[] r = {0, 0, 0, 0};
         Palco(Context c, Display d) { super(c, d); }
         @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
         @Override protected void onCreate(Bundle b) {
@@ -148,6 +160,7 @@ final class Gravador {
                 @Override public void onSurfaceTextureUpdated(SurfaceTexture s) { }
             });
             f.addView(tela, new FrameLayout.LayoutParams(M, M));
+            foto = new ImageView(getContext()); foto.setPivotX(0); foto.setPivotY(0); foto.setVisibility(android.view.View.GONE); f.addView(foto, new FrameLayout.LayoutParams(M, M));
             web = new WebView(getContext()); web.setBackgroundColor(Color.TRANSPARENT);
             web.getSettings().setJavaScriptEnabled(true); web.getSettings().setDomStorageEnabled(true); web.getSettings().setAllowFileAccess(false); web.getSettings().setAllowContentAccess(false); web.getSettings().setTextZoom(100);
             web.addJavascriptInterface(new Cena(), "Cena");
@@ -162,13 +175,13 @@ final class Gravador {
         }
         void avisa() { web.evaluateJavascript("window.__tela&&__tela(" + cw + "," + ch + ")", null); }
         void poe(float x, float y, float w, float hh) { r = new float[]{x, y, w, hh}; arruma(); }
-        void arruma() { boolean v = r[2] > 0 && r[3] > 0; tela.setAlpha(v ? 1 : 0); if (!v) return; 
+        void arruma() { boolean v = r[2] > 0 && r[3] > 0; tela.setAlpha(v ? 1 : 0); foto.setAlpha(v ? 1 : 0); if (!v) return; 
             // a mesma escala nos dois lados: enquanto a página não responde ao giro, corta em vez de esticar
-            float s = Math.max((r[2] * W + 2) / cw, (r[3] * H + 2) / ch); tela.setScaleX(s); tela.setScaleY(s); tela.setTranslationX((r[0] + r[2] / 2) * W - M / 2f * s); tela.setTranslationY((r[1] + r[3] / 2) * H - M / 2f * s);
+            float s = Math.max((r[2] * W + 2) / cw, (r[3] * H + 2) / ch); for (android.view.View z : new android.view.View[]{tela, foto}) { z.setScaleX(s); z.setScaleY(s); z.setTranslationX((r[0] + r[2] / 2) * W - M / 2f * s); z.setTranslationY((r[1] + r[3] / 2) * H - M / 2f * s); }
         }
     }
     private final class Cena {
-        @JavascriptInterface public void pronta() { h.post(Gravador.this::vale); }
+        @JavascriptInterface public void pronta() { h.postDelayed(Gravador.this::vale, temTela ? Math.max(0, 4000 - (System.nanoTime() - criado) / 1_000_000) : 0); }
        @JavascriptInterface public void tela(float x, float y, float w, float hh) { h.post(() -> { if (palco != null) palco.poe(x, y, w, hh); }); }
     }
 
