@@ -166,7 +166,8 @@ final class Gravador {
                 if (boa >= 5) certas++;
             }
             for (int y = 8; y < M; y += M / 40) for (int x = 8; x < M; x += M / 40) { int a = y * rs + x * ps; if ((b.get(a) & 255) + (b.get(a + 1) & 255) + (b.get(a + 2) & 255) > 40) claro++; }
-            return certas > 0 ? 1 : claro < 12 ? 0 : -1;
+            Log.i("GRAVA", "cores vistas: " + certas + " de 4");
+            return certas >= 3 ? 1 : claro < 12 ? 0 : -1;
         }
     }
 
