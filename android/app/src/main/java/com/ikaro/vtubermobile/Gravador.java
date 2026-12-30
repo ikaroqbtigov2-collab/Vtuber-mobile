@@ -54,11 +54,12 @@ final class Gravador {
     private static final int HZ = 48000, BLOCO = 960;
     private final Nucleo n; private final GravaService serv; private final MediaProjection mp; private final Handler h;
     private final int W, H; private final boolean voz, som;
-    private int cw, ch; private boolean tamanhoVeio;
+    /** A captura é um quadrado fixo de lado M; a imagem do celular fica no meio dele, em cw x ch. Assim girar não refaz nada. */
+    private int M; private float cw, ch; private boolean tamanhoVeio;
     private MediaCodec video, audio; private Surface entrada; private VirtualDisplay palcoVd, telaVd; private Palco palco;
     private Uri arq; private ParcelFileDescriptor fd; private Caixa caixa; private Thread tv, ta, ts; private AudioRecord jogo;
     private final Anel aVoz = new Anel(1), aJogo = new Anel(2);
-    private volatile boolean on; private boolean parando; long inicio;
+    private volatile boolean on, valendo; private boolean parando; long inicio;
     private volatile String falha; private String aviso;
 
     Gravador(Nucleo n, GravaService s, MediaProjection mp, JSONObject c) {
@@ -98,13 +99,20 @@ final class Gravador {
             a.setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC); a.setInteger(MediaFormat.KEY_BIT_RATE, 160_000); a.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, BLOCO * 4 * 2);
             audio = MediaCodec.createEncoderByType("audio/mp4a-latm"); audio.configure(a, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE); audio.start();
         }
-        Point p = telaReal(); medida(p.x, p.y);
+        Point p = telaReal(); M = par(Math.min(Math.max(p.x, p.y), Math.max(W, H) * 5 / 4)); medida(p.x, p.y);
         palcoVd = serv.getSystemService(DisplayManager.class).createVirtualDisplay("vtuber-cena", W, H, Math.round(160f * Math.min(W, H) / 360), entrada, DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY);
         palco = new Palco(serv, palcoVd.getDisplay()); palco.show();
         serv.getSystemService(DisplayManager.class).registerDisplayListener(giro, h);
         on = true; inicio = System.nanoTime();
-        tv = fio("video", () -> escoa(video, true));
-        if (temSom) { if (som) abreJogo(); ta = fio("mistura", this::mistura); }
+        tv = fio("video", () -> escoa(video, true)); if (som) abreJogo();
+        h.postDelayed(this::vale, 9000); // se a cena demorar demais, grava assim mesmo
+    }
+
+    /** A cena abriu: daqui pra frente vai pro arquivo. O que passou antes é jogado fora. */
+    private void vale() {
+        if (valendo || parando) return;
+        Bundle b = new Bundle(); b.putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0); try { video.setParameters(b); } catch (Exception ignored) { }
+        inicio = System.nanoTime(); valendo = true; if (audio != null) ta = fio("mistura", this::mistura);
     }
 
     private Thread fio(String nome, Runnable r) {
@@ -113,14 +121,12 @@ final class Gravador {
     }
 
     /* ---------- imagem ---------- */
-    private void medida(int w, int hh) { float k = Math.min(1f, Math.max(W, H) * 1.25f / Math.max(w, hh)); cw = par(Math.round(w * k)); ch = par(Math.round(hh * k)); }
+    private void medida(int w, int hh) { float k = (float) M / Math.max(w, hh); cw = w * k; ch = hh * k; }
     /** O celular girou, ou o app escolhido tem outro tamanho. */
     private void captura(int w, int hh) {
         if (w < 2 || hh < 2 || palco == null) return;
-        int a = cw, b = ch; medida(w, hh); if (a == cw && b == ch) return;
-        palco.tela.setLayoutParams(new FrameLayout.LayoutParams(cw, ch)); if (telaVd != null) telaVd.resize(cw, ch, dpi()); palco.arruma(); palco.avisa();
+        medida(w, hh); palco.arruma(); palco.avisa();
     }
-    private int dpi() { return Math.max(120, serv.getResources().getDisplayMetrics().densityDpi * Math.min(cw, ch) / Math.max(1, Math.min(telaReal().x, telaReal().y))); }
 
     private final class Palco extends Presentation {
         TextureView tela; WebView web; private float[] r = {0, 0, 0, 0};
@@ -135,13 +141,13 @@ final class Gravador {
             tela.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
                 @Override public void onSurfaceTextureAvailable(SurfaceTexture s, int w, int hh) {
                     if (telaVd != null || parando) return;
-                    try { telaVd = mp.createVirtualDisplay("vtuber-tela", cw, ch, dpi(), DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, new Surface(s), null, h); } catch (Exception e) { Log.e("GRAVA", "tela", e); falha = "a captura da tela não abriu"; para(null); }
+                    try { telaVd = mp.createVirtualDisplay("vtuber-tela", M, M, serv.getResources().getDisplayMetrics().densityDpi, DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, new Surface(s), null, h); } catch (Exception e) { Log.e("GRAVA", "tela", e); falha = "a captura da tela não abriu"; para(null); }
                 }
                 @Override public void onSurfaceTextureSizeChanged(SurfaceTexture s, int w, int hh) { }
                 @Override public boolean onSurfaceTextureDestroyed(SurfaceTexture s) { return true; }
                 @Override public void onSurfaceTextureUpdated(SurfaceTexture s) { }
             });
-            f.addView(tela, new FrameLayout.LayoutParams(cw, ch));
+            f.addView(tela, new FrameLayout.LayoutParams(M, M));
             web = new WebView(getContext()); web.setBackgroundColor(Color.TRANSPARENT);
             web.getSettings().setJavaScriptEnabled(true); web.getSettings().setDomStorageEnabled(true); web.getSettings().setAllowFileAccess(false); web.getSettings().setAllowContentAccess(false); web.getSettings().setTextZoom(100);
             web.addJavascriptInterface(new Cena(), "Cena");
@@ -156,9 +162,12 @@ final class Gravador {
         }
         void avisa() { web.evaluateJavascript("window.__tela&&__tela(" + cw + "," + ch + ")", null); }
         void poe(float x, float y, float w, float hh) { r = new float[]{x, y, w, hh}; arruma(); }
-        void arruma() { boolean v = r[2] > 0 && r[3] > 0; tela.setAlpha(v ? 1 : 0); if (!v) return; tela.setScaleX((r[2] * W + 2) / cw); tela.setScaleY((r[3] * H + 2) / ch); tela.setTranslationX(r[0] * W - 1); tela.setTranslationY(r[1] * H - 1); }
+        void arruma() { boolean v = r[2] > 0 && r[3] > 0; tela.setAlpha(v ? 1 : 0); if (!v) return; float x = (r[2] * W + 2) / cw, y = (r[3] * H + 2) / ch; tela.setScaleX(x); tela.setScaleY(y); tela.setTranslationX(r[0] * W - 1 - (M - cw) / 2 * x); tela.setTranslationY(r[1] * H - 1 - (M - ch) / 2 * y); }
     }
-    private final class Cena { @JavascriptInterface public void tela(float x, float y, float w, float hh) { h.post(() -> { if (palco != null) palco.poe(x, y, w, hh); }); } }
+    private final class Cena {
+        @JavascriptInterface public void pronta() { h.post(Gravador.this::vale); }
+       @JavascriptInterface public void tela(float x, float y, float w, float hh) { h.post(() -> { if (palco != null) palco.poe(x, y, w, hh); }); }
+    }
 
     /* ---------- som ---------- */
     /** Guarda um pouco de som pra os dois lados não precisarem andar no mesmo passo. */
@@ -223,23 +232,23 @@ final class Gravador {
         synchronized boolean fecha() { fim = true; boolean ok = false; try { if (on) { m.stop(); ok = quadros > 0; } } catch (Exception e) { Log.e("GRAVA", "fechar", e); } try { m.release(); } catch (Exception ignored) { } return ok; }
     }
 
-    private int fv = -1, fa = -1; private long desvio = Long.MIN_VALUE, uv = -1;
+    private int fv = -1, fa = -1; private long desvio = Long.MIN_VALUE, uv = -1; private boolean comecou;
     /** Passa o que o codificador já fez pro arquivo. */
     private void escoa(MediaCodec c, boolean ateOFim) {
-        boolean v = c == video; MediaCodec.BufferInfo i = new MediaCodec.BufferInfo(); long parado = 0;
+        boolean v = c == video; MediaCodec.BufferInfo i = new MediaCodec.BufferInfo(); long fimEm = 0;
         while (true) {
             int k = c.dequeueOutputBuffer(i, ateOFim ? 50_000 : 0);
             if (k == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) { int f = caixa.junta(c.getOutputFormat()); if (v) fv = f; else fa = f; continue; }
-            if (k < 0) { if (!ateOFim) return; if (!on && (parado += 50) > 2000) return; continue; }
-            parado = 0;
+            if (!on) { if (fimEm == 0) fimEm = System.nanoTime() + 2_500_000_000L; else if (System.nanoTime() > fimEm) return; }
+            if (k < 0) { if (!ateOFim) return; continue; }
             if (i.size > 0 && (i.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0) {
-                boolean vai = true;
-                if (v) {
+                if (v && !comecou) comecou = valendo && (i.flags & MediaCodec.BUFFER_FLAG_KEY_FRAME) != 0;
+                if (v && comecou) {
                     long t = i.presentationTimeUs, agora = System.nanoTime() / 1000, zero = inicio / 1000;
                     if (desvio == Long.MIN_VALUE) desvio = Math.abs(agora - t) < 2_000_000 ? zero : t - (agora - zero); // alguns aparelhos usam outro relógio
                     t = Math.max(0, t - desvio); if (t <= uv) t = uv + 1; uv = t; i.presentationTimeUs = t; caixa.quadros++;
                 }
-                caixa.poe(v ? fv : fa, c.getOutputBuffer(k), i);
+                if (!v || comecou) caixa.poe(v ? fv : fa, c.getOutputBuffer(k), i);
             }
             c.releaseOutputBuffer(k, false);
             if ((i.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) return;
