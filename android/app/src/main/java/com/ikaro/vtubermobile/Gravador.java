@@ -38,7 +38,6 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
-import android.widget.ImageView;
 import java.nio.ByteBuffer;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -57,11 +56,11 @@ final class Gravador {
     private final int W, H; private final boolean voz, som, temTela; private final long criado = System.nanoTime();
     /** A captura é um quadrado fixo de lado M; a imagem do celular fica no meio dele, em cw x ch. Assim girar não refaz nada. */
     private int M; private float cw, ch; private boolean tamanhoVeio;
-    private MediaCodec video, audio; private Surface entrada; private VirtualDisplay palcoVd, telaVd; private Palco palco;
-    private Uri arq; private ParcelFileDescriptor fd; private Caixa caixa; private Thread tv, ta, ts; private AudioRecord jogo;
+    private MediaCodec video, audio; private Surface entrada; private VirtualDisplay palcoVd, telaVd; private Surface telaS; private Palco palco;
+    private Uri arq; private ParcelFileDescriptor fd; private Caixa caixa; private Thread tv, ta, ts; private volatile AudioRecord jogo;
     private final Anel aVoz = new Anel(1), aJogo = new Anel(2);
     private volatile boolean on, valendo; private boolean parando; long inicio;
-    private volatile String falha; private String aviso;
+    private volatile String falha; private volatile String aviso;
 
     Gravador(Nucleo n, GravaService s, MediaProjection mp, JSONObject c) {
         this.n = n; serv = s; this.mp = mp; h = n.h; W = par(c.optInt("w", 720)); H = par(c.optInt("h", 1280)); voz = c.optBoolean("voz", true); som = c.optBoolean("som", true); temTela = c.optBoolean("tela", true);
@@ -118,14 +117,9 @@ final class Gravador {
     }
     boolean valendo() { return valendo && !parando; }
 
-    private final Runnable descongela = () -> { if (palco != null) { palco.foto.setVisibility(android.view.View.GONE); palco.foto.setImageDrawable(null); } };
+    private final Runnable descongela = () -> { if (telaVd != null && !parando) telaVd.setSurface(telaS); };
     /** Segura a última imagem do celular no vídeo enquanto o painel está aberto. O boneco e o som continuam. */
-    void congela(boolean sim) {
-        h.removeCallbacks(descongela);
-        if (!sim) { h.postDelayed(descongela, 300); return; }
-        if (palco == null || palco.foto.getVisibility() == android.view.View.VISIBLE) return;
-        try { android.graphics.Bitmap b = palco.tela.getBitmap(M, M); if (b != null) { palco.foto.setImageBitmap(b); palco.foto.setVisibility(android.view.View.VISIBLE); } } catch (Throwable e) { Log.e("GRAVA", "foto", e); }
-    }
+    void congela(boolean sim) { h.removeCallbacks(descongela); if (!sim) h.postDelayed(descongela, 300); else if (telaVd != null) telaVd.setSurface(null); }
 
     private Thread fio(String nome, Runnable r) {
         Thread t = new Thread(() -> { try { r.run(); } catch (Throwable e) { Log.e("GRAVA", nome, e); if (on) { falha = e.getMessage(); h.post(() -> para(null)); } } }, "grava-" + nome);
@@ -141,7 +135,7 @@ final class Gravador {
     }
 
     private final class Palco extends Presentation {
-        TextureView tela; ImageView foto; WebView web; private float[] r = {0, 0, 0, 0};
+        TextureView tela; WebView web; private float[] r = {0, 0, 0, 0};
         Palco(Context c, Display d) { super(c, d); }
         @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
         @Override protected void onCreate(Bundle b) {
@@ -153,14 +147,13 @@ final class Gravador {
             tela.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
                 @Override public void onSurfaceTextureAvailable(SurfaceTexture s, int w, int hh) {
                     if (telaVd != null || parando) return;
-                    try { telaVd = mp.createVirtualDisplay("vtuber-tela", M, M, serv.getResources().getDisplayMetrics().densityDpi, DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, new Surface(s), null, h); } catch (Exception e) { Log.e("GRAVA", "tela", e); falha = "a captura da tela não abriu"; para(null); }
+                    try { telaS = new Surface(s); telaVd = mp.createVirtualDisplay("vtuber-tela", M, M, serv.getResources().getDisplayMetrics().densityDpi, DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, telaS, null, h); } catch (Exception e) { Log.e("GRAVA", "tela", e); falha = "a captura da tela não abriu"; para(null); }
                 }
                 @Override public void onSurfaceTextureSizeChanged(SurfaceTexture s, int w, int hh) { }
                 @Override public boolean onSurfaceTextureDestroyed(SurfaceTexture s) { return true; }
                 @Override public void onSurfaceTextureUpdated(SurfaceTexture s) { }
             });
             f.addView(tela, new FrameLayout.LayoutParams(M, M));
-            foto = new ImageView(getContext()); foto.setPivotX(0); foto.setPivotY(0); foto.setVisibility(android.view.View.GONE); f.addView(foto, new FrameLayout.LayoutParams(M, M));
             web = new WebView(getContext()); web.setBackgroundColor(Color.TRANSPARENT);
             web.getSettings().setJavaScriptEnabled(true); web.getSettings().setDomStorageEnabled(true); web.getSettings().setAllowFileAccess(false); web.getSettings().setAllowContentAccess(false); web.getSettings().setTextZoom(100);
             web.addJavascriptInterface(new Cena(), "Cena");
@@ -175,13 +168,13 @@ final class Gravador {
         }
         void avisa() { web.evaluateJavascript("window.__tela&&__tela(" + cw + "," + ch + ")", null); }
         void poe(float x, float y, float w, float hh) { r = new float[]{x, y, w, hh}; arruma(); }
-        void arruma() { boolean v = r[2] > 0 && r[3] > 0; tela.setAlpha(v ? 1 : 0); foto.setAlpha(v ? 1 : 0); if (!v) return; 
+        void arruma() { boolean v = r[2] > 0 && r[3] > 0; tela.setAlpha(v ? 1 : 0); if (!v) return; 
             // a mesma escala nos dois lados: enquanto a página não responde ao giro, corta em vez de esticar
-            float s = Math.max((r[2] * W + 2) / cw, (r[3] * H + 2) / ch); for (android.view.View z : new android.view.View[]{tela, foto}) { z.setScaleX(s); z.setScaleY(s); z.setTranslationX((r[0] + r[2] / 2) * W - M / 2f * s); z.setTranslationY((r[1] + r[3] / 2) * H - M / 2f * s); }
+            float s = Math.max((r[2] * W + 2) / cw, (r[3] * H + 2) / ch); tela.setScaleX(s); tela.setScaleY(s); tela.setTranslationX((r[0] + r[2] / 2) * W - M / 2f * s); tela.setTranslationY((r[1] + r[3] / 2) * H - M / 2f * s);
         }
     }
     private final class Cena {
-        @JavascriptInterface public void pronta() { h.postDelayed(Gravador.this::vale, temTela ? Math.max(0, 4000 - (System.nanoTime() - criado) / 1_000_000) : 0); }
+        @JavascriptInterface public void pronta() { h.postDelayed(Gravador.this::vale, temTela ? Math.max(500, 4000 - (System.nanoTime() - criado) / 1_000_000) : 0); }
        @JavascriptInterface public void tela(float x, float y, float w, float hh) { h.post(() -> { if (palco != null) palco.poe(x, y, w, hh); }); }
     }
 
@@ -210,12 +203,19 @@ final class Gravador {
 
     @SuppressLint("MissingPermission")
     private void abreJogo() {
-        try {
-            AudioPlaybackCaptureConfiguration c = new AudioPlaybackCaptureConfiguration.Builder(mp).addMatchingUsage(AudioAttributes.USAGE_MEDIA).addMatchingUsage(AudioAttributes.USAGE_GAME).addMatchingUsage(AudioAttributes.USAGE_UNKNOWN).build();
-            jogo = new AudioRecord.Builder().setAudioFormat(new AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(HZ).setChannelMask(AudioFormat.CHANNEL_IN_STEREO).build()).setBufferSizeInBytes(HZ).setAudioPlaybackCaptureConfig(c).build();
-            jogo.startRecording();
-            ts = fio("jogo", () -> { short[] s = new short[BLOCO * 2]; float[] f = new float[s.length]; while (on) { int k = jogo.read(s, 0, s.length); if (k <= 0) { if (k < 0) return; continue; } for (int i = 0; i < k; i++) f[i] = s[i] / 32768f; aJogo.poe(f, k / 2); } });
-        } catch (Exception e) { Log.e("GRAVA", "som do celular", e); jogo = null; aviso = "O som do celular não entrou na gravação."; }
+        ts = fio("jogo", () -> {
+            for (int v = 0; v < 8 && on && jogo == null; v++) {
+                AudioRecord r = null;
+                try {
+                    AudioPlaybackCaptureConfiguration c = new AudioPlaybackCaptureConfiguration.Builder(mp).addMatchingUsage(AudioAttributes.USAGE_MEDIA).addMatchingUsage(AudioAttributes.USAGE_GAME).addMatchingUsage(AudioAttributes.USAGE_UNKNOWN).build();
+                    r = new AudioRecord.Builder().setAudioFormat(new AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(HZ).setChannelMask(AudioFormat.CHANNEL_IN_STEREO).build()).setBufferSizeInBytes(HZ).setAudioPlaybackCaptureConfig(c).build();
+                    r.startRecording(); if (r.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) throw new IllegalStateException("parado"); jogo = r;
+                } catch (Exception e) { Log.w("GRAVA", "som do celular, tentativa " + v, e); if (r != null) r.release(); try { Thread.sleep(400); } catch (InterruptedException x) { return; } }
+            }
+            if (jogo == null) { if (on) aviso = "O som do celular não entrou na gravação."; return; }
+            short[] s = new short[BLOCO * 2]; float[] f = new float[s.length];
+            while (on) { int k = jogo.read(s, 0, s.length); if (k < 0) return; for (int i = 0; i < k; i++) f[i] = s[i] / 32768f; if (k > 0) aJogo.poe(f, k / 2); }
+        });
     }
 
     private void mistura() {
@@ -285,7 +285,7 @@ final class Gravador {
                 try { if (jogo != null) { jogo.stop(); jogo.release(); } } catch (Exception ignored) { }
                 h.post(() -> {
                     try { if (palco != null) { palco.web.destroy(); palco.dismiss(); palco = null; } } catch (Exception ignored) { }
-                    if (telaVd != null) telaVd.release(); if (palcoVd != null) palcoVd.release(); if (entrada != null) entrada.release();
+                    if (telaVd != null) telaVd.release(); if (telaS != null) telaS.release(); if (palcoVd != null) palcoVd.release(); if (entrada != null) entrada.release();
                     mp.unregisterCallback(cb); try { mp.stop(); } catch (Exception ignored) { }
                     serv.fim(ok ? arq : null, msg != null ? msg : !ok ? "O vídeo não foi salvo" + (falha != null ? ": " + falha : "") + "." : falha != null ? "A gravação parou antes, mas o vídeo foi salvo na galeria." : "Vídeo salvo na galeria." + (aviso != null ? " " + aviso : ""));
                 });
