@@ -78,7 +78,7 @@ public class MainActivity extends Activity {
             if (r != RESULT_OK || d == null || cfg == null) return;
             boolean tela = cfg.contains("\"tela\":true"); Nucleo.de(this).gravar(r, d, cfg); cfg = null;
             // sai da frente pra pessoa abrir o jogo
-            if (tela && Settings.canDrawOverlays(this)) { android.widget.Toast.makeText(this, "Gravando. Abra o jogo e use a bolinha pra trocar de cena ou parar.", android.widget.Toast.LENGTH_LONG).show(); getWindow().getDecorView().postDelayed(() -> { if (Nucleo.de(this).comVideo) moveTaskToBack(true); }, 900); }
+            if (tela && Settings.canDrawOverlays(this)) { android.widget.Toast.makeText(this, "Abra o jogo: a gravação começa em 4 segundos. A bolinha some, mas continua ali. Toque na borda, onde ela estava.", android.widget.Toast.LENGTH_LONG).show(); getWindow().getDecorView().postDelayed(() -> { if (Nucleo.de(this).comVideo) moveTaskToBack(true); }, 900); }
             return;
         }
         if (c != ARQ || arquivo == null) return;
