@@ -16,8 +16,12 @@ Site: https://ikaroqbtigov2-collab.github.io/Vtuber-mobile/
 
 As vozes vão direto de um celular para o outro (WebRTC). O PeerJS só faz a conexão entre eles.
 
+## Usar seu próprio modelo
+
+Toque em **Meu modelo** e coloque imagens (2D) ou um arquivo GLB ou VRM (3D). O passo a passo e os prompts estão em [guia.html](https://ikaroqbtigov2-collab.github.io/Vtuber-mobile/guia.html), com exemplos na pasta `exemplos`.
+
 ## Créditos
 
 Modelo "Smiling Friends - Charlie" de [ASideOfChidori](https://sketchfab.com/3d-models/smiling-friends-charlie-20b5a9fa44d84b759b61fb6ac5432864), licença [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/), modificado (olhos, boca, expressões e animação). Projeto de fã, sem ligação com os donos da série.
 
-Bibliotecas: three.js e PeerJS (MIT).
+Bibliotecas: three.js, three-vrm e PeerJS (MIT).

@@ -1,0 +1,106 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Como criar seu modelo</title><style>
+*{box-sizing:border-box;margin:0}body{font:500 16px/1.55 ui-rounded,"SF Pro Rounded","Nunito",system-ui,sans-serif;color:#15101c;background:#fff}main{max-width:680px;margin:auto;padding:22px 16px 60px}
+h1{font-size:30px;line-height:1.1;margin:14px 0 10px}h2{font-size:23px;line-height:1.2;margin:40px 0 8px}h3{font-size:17px;margin:24px 0 4px}p,li{max-width:62ch}p{margin:8px 0}ol,ul{padding-left:22px;margin:8px 0}li{margin:5px 0}a{color:#0b57b4}
+.v{display:inline-flex;align-items:center;min-height:44px;font-weight:700}.fig{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}.fig figure{border:2.5px solid #15101c;border-radius:12px;padding:6px;text-align:center;font-weight:700;font-size:13px;background:#ffe3bd}.fig img{width:100%;display:block}.fig a{color:inherit}
+table{border-collapse:collapse;width:100%;font-size:14.5px;margin:12px 0}th,td{text-align:left;padding:8px 8px 8px 0;border-bottom:1.5px solid #ddd6e8;vertical-align:top}code{font:600 .92em ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.pr{border:2.5px solid #15101c;border-radius:14px;margin:12px 0;overflow:hidden}.pr header{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#ffd84a;border-bottom:2.5px solid #15101c;padding:7px 7px 7px 13px;font-weight:700}.pr pre{white-space:pre-wrap;overflow-wrap:anywhere;font:500 14px/1.5 ui-monospace,Menlo,Consolas,monospace;padding:13px;max-height:340px;overflow:auto;background:#faf8fd}
+button,.b{font-family:inherit;font-weight:700;font-size:15px;color:#15101c;background:#fff;border:2.5px solid #15101c;border-radius:11px;min-height:42px;padding:0 14px;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}.b{margin:4px 6px 4px 0}:focus-visible{outline:3px solid #0b57b4;outline-offset:2px}
+</style></head><body><main>
+<a class="v" href="./">Voltar pra sala</a>
+<h1>Como criar seu modelo</h1>
+<p>O site ouve o microfone e troca a boca do boneco. Você só entrega as peças: imagens, se for 2D, ou um arquivo com a boca preparada, se for 3D. O 2D é bem mais fácil e dá pra fazer tudo pelo celular.</p>
+<p><a href="#d2">2D com imagens</a> · <a href="#d3">3D com GLB ou VRM</a> · <a href="#erro">Se der errado</a></p>
+
+<h2 id="d2">2D com imagens</h2>
+<p>São desenhos do mesmo boneco, na mesma posição, mudando só o rosto. O site troca um pelo outro e faz ele pular, balançar e acenar com o corpo.</p>
+<div class="fig"><figure><a href="exemplos/nuvem-parado.png" download><img src="exemplos/nuvem-parado.png" alt="Nuvem de boca fechada">Parado</a></figure><figure><a href="exemplos/nuvem-falando.png" download><img src="exemplos/nuvem-falando.png" alt="Nuvem de boca aberta">Falando</a></figure><figure><a href="exemplos/nuvem-meio.png" download><img src="exemplos/nuvem-meio.png" alt="Nuvem de boca meio aberta">Meio</a></figure><figure><a href="exemplos/nuvem-piscando.png" download><img src="exemplos/nuvem-piscando.png" alt="Nuvem de olhos fechados">Piscando</a></figure></div>
+<p>Toque nas imagens pra baixar e testar. Só <b>Parado</b> é obrigatória, mas sem <b>Falando</b> a boca não abre.</p>
+<ol><li>Crie a imagem <b>Parado</b> com o prompt 1.</li><li>Na mesma conversa, peça as outras com o prompt 2, uma por vez.</li><li>No site, toque em <b>Meu modelo</b>, depois em <b>2D</b>, e coloque cada imagem no lugar dela.</li></ol>
+<div class="pr"><header>Prompt 1: a imagem Parado<button>Copiar</button></header><pre>Crie um personagem original para eu usar como avatar 2D em lives.
+
+Personagem: [DESCREVA AQUI: o que ele é, cores, roupa, acessório]
+Personalidade: [EX: preguiçoso, animado, mal-humorado]
+Estilo: desenho cartoon, contorno preto grosso, cores chapadas, pouca sombra
+
+Regras da imagem:
+- um personagem só, corpo inteiro, de frente, centralizado
+- rosto grande e bem visível, olhos abertos e boca fechada
+- braços abaixados, sem cobrir o rosto nem o corpo
+- nada cortado nas bordas
+- fundo de uma cor só, lisa e bem diferente das cores do personagem (ou transparente, se você conseguir)
+- sem sombra no chão, sem cenário, sem texto e sem marca d'água
+- não copie nenhum personagem que já existe</pre></div>
+<div class="pr"><header>Prompt 2: as outras imagens<button>Copiar</button></header><pre>Edite a primeira imagem (olhos abertos e boca fechada) e mude SOMENTE o que eu pedir. O corpo, a posição, o tamanho, as cores, o contorno, o fundo e o enquadramento têm que ficar idênticos, porque as imagens vão ser trocadas rápido como animação.
+
+Mude apenas: [ESCOLHA UMA LINHA]
+- a boca: bem aberta, como se estivesse falando "A"
+- a boca: meio aberta, como se estivesse falando "E"
+- os olhos: fechados, com a boca fechada (piscando)
+- o rosto: sorriso grande e olhos felizes
+- o rosto: bravo, com sobrancelhas baixas
+- o rosto: triste
+- o rosto: surpreso, com olhos arregalados</pre></div>
+<p>Se a IA mudar o corpo de uma imagem pra outra, ele vai tremer. Peça de novo ou edite só a boca num app de desenho, como o ibisPaint, copiando a imagem Parado.</p>
+
+<h2 id="d3">3D com GLB ou VRM</h2>
+<p>Aqui o arquivo já precisa vir com os movimentos dentro. A boca abre por uma <b>shape key</b> (também chamada de blend shape ou morph target): uma segunda forma da malha, guardada com um nome. O site procura esse nome e mexe nela conforme sua voz.</p>
+<p>Um modelo 3D bonito mas sem isso entra no site do mesmo jeito, só que não mexe a boca. É o caso da maioria dos modelos feitos por gerador de 3D a partir de foto.</p>
+<h3>O caminho mais fácil: VRoid Studio</h3>
+<p>É um programa grátis pra PC, Mac e iPad que monta personagens estilo anime. Exporte em <b>VRM</b> e coloque no site: boca, piscada, expressões e braços já vêm prontos.</p>
+<h3>Fazer do zero com uma IA que programa</h3>
+<p>Use uma IA que consiga rodar código e te entregar um arquivo, como o Claude. Bonecos simples, de formas arredondadas, saem melhor.</p>
+<div class="pr"><header>Prompt 3: modelo 3D completo<button>Copiar</button></header><pre>Modele um personagem 3D original e me entregue um arquivo .glb pronto para um site de VTuber que mexe a boca com o microfone. Faça a malha por código (three.js com GLTFExporter, ou Blender em Python).
+
+Personagem: [DESCREVA AQUI: o que ele é, cores, roupa, acessório]
+Personalidade: [EX: preguiçoso, animado, mal-humorado]
+Estilo: cartoon fofo, formas arredondadas, cores chapadas, cabeça grande
+
+Arquivo:
+- GLB único, com texturas embutidas, menos de 10 MB e menos de 80 mil triângulos
+- sem compressão Draco
+- em pé, olhando para +Z, pés em Y = 0, cerca de 2 unidades de altura
+- sem luzes, sem câmera e sem chão
+
+Rosto, com morph targets (shape keys) exatamente com estes nomes:
+- jawOpen: boca bem aberta. Obrigatório. Com 0 a boca fica fechada; com 1, bem aberta
+- mouthSmile: sorriso
+- mouthFrown: boca triste
+- mouthPucker: boca de "U", pequena e redonda
+- blinkLeft e blinkRight: cada olho fechado
+- grave os nomes em mesh.extras.targetNames
+
+Ossos ou nós, com estes nomes, cada um pai das peças que ele move:
+- Spine: tronco, com o pivô na cintura
+- Head: cabeça, filho de Spine, com o pivô no pescoço. Olhos e boca são filhos dela
+- LeftArm e RightArm: com o pivô no ombro, braços abertos em T, cada um com um filho LeftHand ou RightHand na ponta. LeftArm fica em +X
+
+Antes de entregar:
+- abra o GLB de novo e liste os morph targets e nós encontrados
+- renderize de frente com tudo em 0, com jawOpen = 1, com mouthSmile = 1 e com os dois blinks = 1, e confira se a boca e os olhos aparecem por cima do rosto, sem atravessar
+- corrija o que estiver errado
+- não copie nenhum personagem que já existe</pre></div>
+<h3>Preparar um modelo que você já tem</h3>
+<p>Mande o arquivo junto com este prompt. Precisa ser seu ou ter licença que permita modificar.</p>
+<div class="pr"><header>Prompt 4: colocar boca no modelo<button>Copiar</button></header><pre>Este modelo 3D é meu ou tenho licença para modificar. Prepare ele para um site de VTuber e me devolva em .glb.
+
+1. Analise o arquivo: malhas, ossos, shape keys, tamanho e para que lado ele olha.
+2. Se não houver boca que abra, crie uma, com shape keys chamadas jawOpen, mouthSmile, mouthFrown e mouthPucker.
+3. Crie blinkLeft e blinkRight para os olhos.
+4. Se não houver esqueleto, separe ou pese as partes nos ossos Spine, Head, LeftArm e RightArm. Se já houver, mantenha e só renomeie.
+5. Deixe olhando para +Z, com os pés em Y = 0, sem luzes e sem câmera.
+6. Exporte em GLB sem Draco, com menos de 15 MB, e mostre imagens da boca fechada e da boca aberta.
+
+Mude só o que for preciso para animar. O visual tem que continuar o mesmo.</pre></div>
+<h3>Nomes que o site reconhece</h3>
+<table><tr><th>Movimento</th><th>Nomes aceitos</th></tr>
+<tr><td>Abrir a boca</td><td><code>jawOpen</code>, <code>mouthOpen</code>, <code>boca</code>, <code>aa</code>, <code>vrc.v_aa</code>, ou um osso <code>Jaw</code></td></tr>
+<tr><td>Piscar</td><td><code>blink</code>, <code>piscar</code>, ou <code>blinkLeft</code> e <code>blinkRight</code></td></tr>
+<tr><td>Expressões</td><td><code>mouthSmile</code>, <code>feliz</code>, <code>bravo</code>, <code>triste</code>, <code>surpreso</code></td></tr>
+<tr><td>Cabeça e corpo</td><td><code>Head</code>, <code>Neck</code>, <code>Spine</code></td></tr>
+<tr><td>Braços</td><td><code>LeftArm</code> e <code>RightArm</code>, inclusive do Mixamo</td></tr></table>
+<p>Pra testar, baixe o peixe de exemplo: ele segue todas essas regras.</p><a class="b" href="exemplos/peixe.glb" download>Baixar peixe.glb</a>
+
+<h2 id="erro">Se der errado</h2>
+<ul><li><b>A boca não mexe no 3D:</b> veja os avisos embaixo do arquivo. Se aparecer "Sem boca", falta a shape key <code>jawOpen</code>. Use o prompt 4.</li><li><b>Está de costas ou de lado:</b> toque em <b>Girar</b>.</li><li><b>O fundo da imagem não saiu:</b> ele precisa ser de uma cor só. Fundo quadriculado falso não funciona; apague num app de recortar imagem.</li><li><b>O site apagou parte do desenho:</b> a cor é parecida com a do fundo. Use uma imagem transparente e desligue <b>Tirar fundo liso</b>.</li><li><b>O arquivo é grande demais:</b> o limite é 20 MB no 3D. Reduza as texturas pra 1024 pixels.</li><li><b>Seu amigo vê "carregando":</b> o modelo está indo direto do seu celular pro dele. Com internet fraca, demora. Deixe o site aberto.</li></ul>
+<p>Use só modelos seus ou que você tenha permissão pra usar em live. O arquivo não fica guardado em servidor: ele é salvo no seu navegador e enviado pra quem entra na sua sala.</p>
+</main><script>document.querySelectorAll('.pr button').forEach(b=>b.onclick=async()=>{const p=b.closest('.pr').querySelector('pre');try{await navigator.clipboard.writeText(p.textContent);b.textContent='Copiado'}catch{const r=document.createRange();r.selectNodeContents(p);const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Selecionado'}setTimeout(()=>b.textContent='Copiar',1800)})</script></body></html>
