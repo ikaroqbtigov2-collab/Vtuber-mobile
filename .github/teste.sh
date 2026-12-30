@@ -4,8 +4,8 @@ mic(){ adb shell dumpsys audio | grep -E "session:.*pack:(t.l|$P)" | sed -E 's/.
 nivel(){ adb logcat -d | grep LADRAO | tail -6 | sed 's/.*pico/  ladrao pico/' | tr '\n' ' '; echo; adb logcat -c; }
 adb install -g app.apk; adb install -g ladrao.apk; adb shell appops set $P SYSTEM_ALERT_WINDOW allow; adb logcat -c; adb emu avd hostmicon
 adb shell settings put secure enabled_accessibility_services $P/$P.EscutaService; adb shell settings put secure accessibility_enabled 1; sleep 2
-adb shell "am start -W -a android.intent.action.VIEW -n $P/.MainActivity -d 'https://ikaroqbtigov2-collab.github.io/Vtuber-mobile/#roubo77'"; sleep 15
-t 539 2036; sleep 3; adb shell input text Ikaro; sleep 3; adb shell input keyevent 66; sleep 8; t 539 2212; sleep 20; f 1-sala; h "na sala"; mic; tail -2 prism.txt; adb shell dumpsys accessibility | grep -i -m2 "escuta"
+adb shell "am start -W -a android.intent.action.VIEW -n $P/.MainActivity -d 'https://ikaroqbtigov2-collab.github.io/Vtuber-mobile/#roubo77'"; sleep 35; f 0-abre
+t 539 2036; sleep 3; adb shell input text Ikaro; sleep 3; adb shell input keyevent 66; sleep 10; f 0-nome; t 539 2212; sleep 22; f 1-sala; h "na sala"; mic; tail -2 prism.txt; adb shell dumpsys accessibility | grep -i -m2 "escuta"
 h "abre o ladrao"; adb shell am start -W -n t.l/.A; sleep 20; f 2-dividido; h "20s juntos"; mic; nivel; tail -3 prism.txt
 t 1004 876; sleep 3; f 3-painel; t 540 1900; sleep 1; sleep 40; h "1min juntos"; mic; nivel; tail -3 prism.txt
 adb shell input keyevent HOME; sleep 3; adb shell am force-stop t.l; sleep 8; h "ladrao fechou"; mic; tail -1 prism.txt
