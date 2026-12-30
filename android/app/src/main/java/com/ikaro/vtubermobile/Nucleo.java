@@ -51,6 +51,7 @@ final class Nucleo {
     boolean naSala, mudo, danca, semMic;
     String exp = "neutro";
     final Bolinha bolinha;
+    final Escuta escuta = new Escuta(this);
 
     private Nucleo(Context c) { app = c; wm = (WindowManager) c.getSystemService(Context.WINDOW_SERVICE); bolinha = new Bolinha(this); cria(); }
 
@@ -133,7 +134,7 @@ final class Nucleo {
     void naTela(MainActivity a, FrameLayout f) {
         tela = a; bolinha.some();
         if (web.getParent() != f) { tira(); ctx.setBaseContext(a); f.addView(web, new FrameLayout.LayoutParams(-1, -1)); }
-        web.onResume(); js("sala.fundo(false)");
+        web.onResume(); js("sala.fundo(false)"); js("sala.divisao()");
     }
 
     void saiuDaTela(MainActivity a, FrameLayout f) {
@@ -162,14 +163,7 @@ final class Nucleo {
         if (tela != null) tela.entrou();
     }
 
-    private boolean chamada;
-    /** Como num app de ligação: enquanto a sala está em modo chamada, o microfone fica com ela. */
-    private void emChamada(boolean on) {
-        if (on == chamada) return;
-        try { ((android.media.AudioManager) app.getSystemService(Context.AUDIO_SERVICE)).setMode(on ? android.media.AudioManager.MODE_IN_COMMUNICATION : android.media.AudioManager.MODE_NORMAL); chamada = on; } catch (Exception ignored) { }
-    }
-
-    void saiu() { emChamada(false); naSala = false; bolinha.some(); app.stopService(new Intent(app, SalaService.class)); if (noCanto) { tira(); } }
+    void saiu() { escuta.desliga(); naSala = false; bolinha.some(); app.stopService(new Intent(app, SalaService.class)); if (noCanto) { tira(); } }
 
     void abreApp() { app.startActivity(new Intent(app, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)); }
 
@@ -178,12 +172,19 @@ final class Nucleo {
     /** O que a página pode pedir ao app. */
     private final class Ponte {
         @JavascriptInterface public void entrou(String codigo) { h.post(Nucleo.this::entrou); }
-        @JavascriptInterface public void microfone(boolean ok) { h.post(() -> { semMic = !ok; if (!ok && naSala) emChamada(true); bolinha.atualiza(); }); }
+        @JavascriptInterface public void microfone(boolean ok) { h.post(() -> { semMic = !ok; bolinha.atualiza(); }); }
         /** 1: algum app está recebendo silêncio; 0: ninguém; -1: o Android não informa. */
         @JavascriptInterface public int silenciado() {
             if (Build.VERSION.SDK_INT < 29) return -1;
             try { for (android.media.AudioRecordingConfiguration c : ((android.media.AudioManager) app.getSystemService(Context.AUDIO_SERVICE)).getActiveRecordingConfigurations()) if (c.isClientSilenced()) return 1; return 0; } catch (Exception e) { return -1; }
         }
+        /** A pessoa ligou o microfone dividido nas configurações de acessibilidade? */
+        @JavascriptInterface public boolean dividido() { return EscutaService.ligado; }
+        @JavascriptInterface public boolean ouvir(boolean on) {
+            if (!on) { escuta.desliga(); return true; }
+            return EscutaService.ligado && app.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED && escuta.liga();
+        }
+        @JavascriptInterface public void pedeDivisao() { h.post(() -> { if (tela != null) tela.pedeDivisao(); }); }
         @JavascriptInterface public int versao() { return BuildConfig.VERSION_CODE; }
         @JavascriptInterface public void saiu() { h.post(Nucleo.this::saiu); }
         @JavascriptInterface public void estado(String e, boolean m, boolean d) { h.post(() -> { exp = e; mudo = m; danca = d; bolinha.atualiza(); }); }
