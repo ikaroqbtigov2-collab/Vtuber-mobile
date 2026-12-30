@@ -37,7 +37,8 @@ import java.util.HashMap;
 
 /** Guarda a página da sala fora da tela do app, pra ela continuar viva quando outro app abre. */
 final class Nucleo {
-    private static final String HOST = "ikaroqbtigov2-collab.github.io", PASTA = "/Vtuber-mobile/", BASE = "https://" + HOST + PASTA;
+    private static final String HOST = "ikaroqbtigov2-collab.github.io", PASTA = "/Vtuber-mobile/";
+    static final String BASE = "https://" + HOST + PASTA;
     @SuppressLint("StaticFieldLeak") private static Nucleo eu;
     static Nucleo de(Context c) { if (eu == null) eu = new Nucleo(c.getApplicationContext()); return eu; }
 
@@ -51,6 +52,9 @@ final class Nucleo {
     boolean naSala, mudo, danca, semMic;
     String exp = "neutro";
     final Bolinha bolinha;
+    /** Só existe enquanto um vídeo está sendo gravado. */
+    volatile Gravador grava;
+    volatile boolean comVideo;
 
     private Nucleo(Context c) { app = c; wm = (WindowManager) c.getSystemService(Context.WINDOW_SERVICE); bolinha = new Bolinha(this); cria(); }
 
@@ -100,7 +104,7 @@ final class Nucleo {
     private static String tipo(String n) { return n.endsWith(".html") ? "text/html" : n.endsWith(".png") ? "image/png" : n.endsWith(".glb") || n.endsWith(".psd") ? "application/octet-stream" : "text/plain"; }
 
     /** O site vem dentro do APK: abre sem esperar a internet. */
-    private WebResourceResponse arquivo(Uri u) {
+    WebResourceResponse arquivo(Uri u) {
         String n = caminho(u);
         try {
             InputStream i = app.getAssets().open("www/" + n);
@@ -139,7 +143,7 @@ final class Nucleo {
     void saiuDaTela(MainActivity a, FrameLayout f) {
         if (tela != a) return;
         tela = null;
-        if (!naSala) { if (a.isFinishing()) { tira(); ctx.setBaseContext(app); } return; }
+        if (!naSala && !comVideo) { if (a.isFinishing()) { tira(); ctx.setBaseContext(app); } return; }
         js("sala.fundo(true)");
         tira(); ctx.setBaseContext(app);
         // Uma janela de 2 pixels mantém a página ativa: sem isso o Android pausa a voz e a boca.
@@ -162,7 +166,21 @@ final class Nucleo {
         if (tela != null) tela.entrou();
     }
 
-    void saiu() { naSala = false; bolinha.some(); app.stopService(new Intent(app, SalaService.class)); if (noCanto) { tira(); } }
+    void saiu() { naSala = false; app.stopService(new Intent(app, SalaService.class)); if (comVideo) return; bolinha.some(); if (noCanto) { tira(); } }
+
+    @android.annotation.TargetApi(29) void gravar(int r, Intent d, String cfg) {
+        comVideo = true;
+        try { app.startForegroundService(new Intent(app, GravaService.class).putExtra("r", r).putExtra("d", d).putExtra("cfg", cfg)); }
+        catch (Exception e) { acabouGravar(null, "O Android não deixou começar a gravação."); }
+    }
+    void comecouGravar(Gravador g) { grava = g; bolinha.atualiza(); js("sala.gravando(true)"); }
+    void acabouGravar(Uri u, String msg) {
+        grava = null; comVideo = false; bolinha.fecha(); bolinha.atualiza();
+        js("sala.gravando(false," + org.json.JSONObject.quote(msg) + ")");
+        if (tela == null) Toast.makeText(app, msg, Toast.LENGTH_LONG).show();
+        if (!naSala && tela == null) { bolinha.some(); js("sala.solta()"); h.postDelayed(() -> { if (!naSala && !comVideo && tela == null && noCanto) tira(); }, 500); }
+    }
+    void paraGravar() { if (comVideo) app.startService(new Intent(app, GravaService.class).setAction(GravaService.PARAR)); }
 
     void abreApp() { app.startActivity(new Intent(app, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)); }
 
@@ -177,6 +195,11 @@ final class Nucleo {
             if (Build.VERSION.SDK_INT < 29) return -1;
             try { for (android.media.AudioRecordingConfiguration c : ((android.media.AudioManager) app.getSystemService(Context.AUDIO_SERVICE)).getActiveRecordingConfigurations()) if (c.isClientSilenced()) return 1; return 0; } catch (Exception e) { return -1; }
         }
+        @JavascriptInterface public boolean podeGravar() { return Build.VERSION.SDK_INT >= 29; }
+        @JavascriptInterface public boolean gravando() { return grava != null; }
+        @JavascriptInterface public void gravar(String cfg) { h.post(() -> { if (tela != null && !comVideo && Build.VERSION.SDK_INT >= 29) tela.pedeGravacao(cfg); }); }
+        @JavascriptInterface public void parar() { h.post(Nucleo.this::paraGravar); }
+        @JavascriptInterface public void voz(String s, int taxa) { Gravador g = grava; if (g != null) g.voz(s, taxa); }
         @JavascriptInterface public int versao() { return BuildConfig.VERSION_CODE; }
         @JavascriptInterface public void saiu() { h.post(Nucleo.this::saiu); }
         @JavascriptInterface public void estado(String e, boolean m, boolean d) { h.post(() -> { exp = e; mudo = m; danca = d; bolinha.atualiza(); }); }
